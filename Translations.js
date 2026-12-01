@@ -310,16 +310,25 @@ function translateType(lang, rawType) {
     if (!rawType) return "";
     var tLow = rawType.toLowerCase();
     if (lang === "en") {
+        if (tLow.indexOf("экзамен") !== -1) return "Exam";
+        if (tLow.indexOf("зачет") !== -1) return "Credit";
+        if (tLow.indexOf("консультац") !== -1) return "Consultation";
         if (tLow.indexOf("лек") !== -1) return "Lecture";
         if (tLow.indexOf("практ") !== -1) return "Practice";
         if (tLow.indexOf("лаб") !== -1) return "Lab Work";
         if (tLow.indexOf("электр") !== -1) return "Online Lecture";
     } else if (lang === "fr") {
+        if (tLow.indexOf("экзамен") !== -1) return "Examen";
+        if (tLow.indexOf("зачет") !== -1) return "Contrôle";
+        if (tLow.indexOf("консультац") !== -1) return "Consultation";
         if (tLow.indexOf("лек") !== -1) return "Cours magistral";
         if (tLow.indexOf("практ") !== -1) return "Travaux dirigés";
         if (tLow.indexOf("лаб") !== -1) return "Travaux pratiques";
         if (tLow.indexOf("электр") !== -1) return "Cours en ligne";
     } else if (lang === "de") {
+        if (tLow.indexOf("экзамен") !== -1) return "Prüfung";
+        if (tLow.indexOf("зачет") !== -1) return "Leistungsnachweis";
+        if (tLow.indexOf("консультац") !== -1) return "Konsultation";
         if (tLow.indexOf("лек") !== -1) return "Vorlesung";
         if (tLow.indexOf("практ") !== -1) return "Übung";
         if (tLow.indexOf("лаб") !== -1) return "Praktikum";

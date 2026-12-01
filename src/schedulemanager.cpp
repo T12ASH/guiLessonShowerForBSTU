@@ -32,6 +32,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <QSettings>
+#include <QLocale>
 
 static QString stripHtml(QString text)
 {
@@ -90,6 +91,36 @@ QString ScheduleManager::defaultAcademicPeriod()
     int nextYear = curYear + 1;
     int sem = (today.month() >= 8 || today.month() == 1) ? 1 : 2;
     return QString("%1-%2_%3_1").arg(curYear).arg(nextYear).arg(sem);
+}
+
+bool ScheduleManager::isSessionMode() const
+{
+    return m_period.trimmed().endsWith(QStringLiteral("_2"));
+}
+
+bool ScheduleManager::parseDayDate(const QString &dayText, QDate *outDate)
+{
+    if (!outDate) {
+        return false;
+    }
+    static const QRegularExpression dateRe(
+        QStringLiteral("\\b(\\d{1,2})\\.(\\d{1,2})\\.(\\d{2,4})\\b"));
+    const QRegularExpressionMatch m = dateRe.match(dayText.trimmed());
+    if (!m.hasMatch()) {
+        return false;
+    }
+    const int dd = m.captured(1).toInt();
+    const int mm = m.captured(2).toInt();
+    int yyyy = m.captured(3).toInt();
+    if (m.captured(3).size() == 2) {
+        yyyy += 2000;
+    }
+    const QDate d(yyyy, mm, dd);
+    if (!d.isValid()) {
+        return false;
+    }
+    *outDate = d;
+    return true;
 }
 
 ScheduleManager::ScheduleManager(QObject *parent)
@@ -366,6 +397,8 @@ void ScheduleManager::loadInfo()
     emit periodChanged();
     emit weekParityChanged();
     emit languageChanged();
+    m_lastSessionMode = isSessionMode();
+    emit isSessionModeChanged();
 }
 
 void ScheduleManager::saveInfo()
@@ -412,6 +445,10 @@ void ScheduleManager::setPeriod(const QString &period)
     if (m_period != clean && !clean.isEmpty()) {
         m_period = clean;
         emit periodChanged();
+        if (isSessionMode() != m_lastSessionMode) {
+            m_lastSessionMode = isSessionMode();
+            emit isSessionModeChanged();
+        }
         saveInfo();
     }
 }
@@ -693,6 +730,9 @@ void ScheduleManager::loadScheduleFromFile()
             lesson.teacher = parts[4].trimmed();
             lesson.weekType = parts[5].trimmed();
             lesson.classRoom = parts[6].trimmed();
+            if (parts.size() >= 8 && !parts[7].trimmed().isEmpty()) {
+                lesson.date = QDate::fromString(parts[7].trimmed(), Qt::ISODate);
+            }
             m_allLessons.append(lesson);
         }
     }
@@ -720,6 +760,44 @@ void ScheduleManager::saveScheduleToFile(const QString &content)
 
 void ScheduleManager::filterLessons()
 {
+    const bool session = isSessionMode();
+
+    if (session) {
+        QMap<QDate, QVariantList> grouped;
+        for (const LessonInfo &l : m_allLessons) {
+            if (!l.date.isValid()) {
+                continue;
+            }
+            QVariantMap item;
+            item["time"] = l.time;
+            item["name"] = l.name;
+            item["type"] = l.type;
+            item["day"] = l.day;
+            item["isoDate"] = l.date.toString(Qt::ISODate);
+            item["teacher"] = l.teacher;
+            item["weekType"] = "all";
+            item["classRoom"] = l.classRoom;
+            grouped[l.date].append(item);
+        }
+
+        m_scheduleDays.clear();
+        const QDate today = QDate::currentDate();
+        static const QLocale ruLocale(QLocale::Russian);
+        for (auto it = grouped.constBegin(); it != grouped.constEnd(); ++it) {
+            const QDate date = it.key();
+            QVariantMap dayMap;
+            dayMap["dayName"] = ruLocale.toString(date, QStringLiteral("dd.MM.yyyy (dddd)"));
+            dayMap["isoDate"] = date.toString(Qt::ISODate);
+            dayMap["isPast"] = (date < today);
+            dayMap["isToday"] = (date == today);
+            dayMap["lessons"] = it.value();
+            m_scheduleDays.append(dayMap);
+        }
+
+        emit scheduleChanged();
+        return;
+    }
+
     const QStringList daysOrder = {
         "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"
     };
@@ -856,12 +934,14 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
     static QRegularExpression classRegex("<td\\b(?=[^>]*class=[\"'][^\"']*schclass)[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
 
     QString currentDay;
+    QDate currentDate;
     QString currentTime;
     QString timeForTwoRowspan;
     bool isTwoRowspanActive = false;
 
     QString fileContent;
     QList<LessonInfo> parsedLessons;
+    const bool session = isSessionMode();
 
     auto trMatch = trRegex.globalMatch(html);
     while (trMatch.hasNext()) {
@@ -871,6 +951,10 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         auto dayM = dayRegex.match(rowHtml);
         if (dayM.hasMatch()) {
             currentDay = stripHtml(dayM.captured(1));
+            currentDate = QDate();
+            if (session) {
+                parseDayDate(currentDay, &currentDate);
+            }
         }
 
         bool hasRowspan2 = false;
@@ -912,7 +996,9 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         QString typeOfWeek = "all";
         QString lessonTime = currentTime;
 
-        if (hasRowspan2) {
+        if (session) {
+            typeOfWeek = "all";
+        } else if (hasRowspan2) {
             typeOfWeek = "нечёт";
             isTwoRowspanActive = true;
             timeForTwoRowspan = currentTime;
@@ -933,13 +1019,16 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         info.name = nameOfLesson;
         info.type = typeOfLesson;
         info.day = currentDay;
+        info.date = currentDate;
         info.teacher = nameTeacher;
         info.weekType = typeOfWeek;
         info.classRoom = classRoom;
         parsedLessons.append(info);
 
-        fileContent += QString("%1|%2|%3|%4|%5|%6|%7\n")
-                           .arg(lessonTime, nameOfLesson, typeOfLesson, currentDay, nameTeacher, typeOfWeek, classRoom);
+        fileContent += QString("%1|%2|%3|%4|%5|%6|%7|%8\n")
+                           .arg(lessonTime, nameOfLesson, typeOfLesson, currentDay,
+                                nameTeacher, typeOfWeek, classRoom,
+                                currentDate.isValid() ? currentDate.toString(Qt::ISODate) : QString());
     }
 
     if (!parsedLessons.isEmpty()) {
@@ -952,7 +1041,8 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         m_allLessons.clear();
         saveScheduleToFile("");
         filterLessons();
-        m_statusMessage = "В расписании нет пар (семестр не заполнен)";
+        m_statusMessage = session ? "Расписание сессии пока не опубликовано"
+                                  : "В расписании нет пар (семестр не заполнен)";
         m_consoleOutput.append("Ответ получен, но занятий в таблице не обнаружено.\n");
     }
 
@@ -970,6 +1060,9 @@ QString ScheduleManager::oppositeWeekParity() const
 
 QVariantList ScheduleManager::lessonsForDay(int dayIndex, const QString &parity) const
 {
+    if (isSessionMode()) {
+        return {};
+    }
     static const QStringList daysOrder = {
         "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"
     };

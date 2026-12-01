@@ -7,6 +7,7 @@
 #include <QVariantList>
 #include <QMap>
 #include <QList>
+#include <QDate>
 #include <QtQml/qqmlregistration.h>
 
 class QNetworkAccessManager;
@@ -18,6 +19,7 @@ struct LessonInfo {
     QString name;
     QString type;
     QString day;
+    QDate date;
     QString teacher;
     QString weekType;
     QString classRoom;
@@ -46,6 +48,7 @@ class ScheduleManager : public QObject
     Q_PROPERTY(QStringList availableGroups READ availableGroups NOTIFY availableGroupsChanged)
     Q_PROPERTY(QVariantList availablePeriods READ availablePeriods NOTIFY availablePeriodsChanged)
     Q_PROPERTY(bool hasSchedule READ hasSchedule NOTIFY scheduleChanged)
+    Q_PROPERTY(bool isSessionMode READ isSessionMode NOTIFY isSessionModeChanged)
     Q_PROPERTY(bool isDebugBuild READ isDebugBuild CONSTANT)
     Q_PROPERTY(QString customIconUrl READ customIconUrl NOTIFY customIconUrlChanged)
     Q_PROPERTY(bool hasCustomIcon READ hasCustomIcon NOTIFY customIconUrlChanged)
@@ -71,6 +74,7 @@ public:
     QStringList availableGroups() const { return m_availableGroups; }
     QVariantList availablePeriods() const { return m_availablePeriods; }
     bool hasSchedule() const { return !m_allLessons.isEmpty(); }
+    bool isSessionMode() const;
     QString customIconUrl() const { return m_customIconUrl; }
     bool hasCustomIcon() const { return !m_customIconPath.isEmpty(); }
     int uiScalePercent() const { return m_uiScalePercent; }
@@ -115,6 +119,7 @@ signals:
     void statusMessageChanged();
     void consoleOutputChanged();
     void scheduleChanged();
+    void isSessionModeChanged();
     void availableGroupsChanged();
     void availablePeriodsChanged();
     void customIconUrlChanged();
@@ -139,6 +144,7 @@ private:
     void parseHtmlAndPopulate(const QString &html);
     void filterLessons();
     bool matchesParity(const QString &lessonWeekType, const QString &currentParity) const;
+    static bool parseDayDate(const QString &dayText, QDate *outDate);
     void abortGroupReplies();
 
     QString m_group;
@@ -161,6 +167,7 @@ private:
     QTimer *m_previewTimer = nullptr;
 
     QList<LessonInfo> m_allLessons;
+    bool m_lastSessionMode = false;
     QVariantList m_scheduleDays;
     QStringList m_availableGroups;
     QMap<QString, QString> m_groupToForm;

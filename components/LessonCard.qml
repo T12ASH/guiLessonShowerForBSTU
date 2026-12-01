@@ -12,6 +12,15 @@ Rectangle {
     property bool isViewingToday: false
     property date currentTime: new Date()
 
+    function typeColor(rawType) {
+        if (!rawType) return "#93c5fd"
+        var t = rawType.toLowerCase()
+        if (t.indexOf("экзамен") !== -1) return "#fb923c"
+        if (t.indexOf("зачет") !== -1) return "#4ade80"
+        if (t.indexOf("консультац") !== -1) return "#60a5fa"
+        return "#93c5fd"
+    }
+
     readonly property var statusInfo: {
         var timeStr = lessonData ? lessonData.time : ""
         if (!isViewingToday || !timeStr) {
@@ -138,6 +147,12 @@ Rectangle {
 
             Rectangle {
                 property string wType: card.lessonData ? card.lessonData.weekType : "all"
+                property string rawType: card.lessonData ? card.lessonData.type : ""
+                property bool isSessionEvent: {
+                    var t = rawType.toLowerCase()
+                    return t.indexOf("экзамен") !== -1 || t.indexOf("зачет") !== -1 || t.indexOf("консультац") !== -1
+                }
+                visible: !isSessionEvent
                 color: wType === "all" ? "#27272a" : "#1e3a5f"
                 radius: 4
                 Layout.preferredHeight: 20
@@ -164,7 +179,7 @@ Rectangle {
                 text: i18n.translateType(rawType)
                 font.pixelSize: Math.round(11 * card.uiScale)
                 font.bold: true
-                color: "#93c5fd"
+                color: card.typeColor(rawType)
                 visible: rawType !== ""
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
