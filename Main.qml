@@ -75,6 +75,14 @@ ApplicationWindow {
             }
         }
 
+        onAwaitingDownloadConsentChanged: {
+            if (appUpdater.awaitingDownloadConsent) {
+                updateAskDialog.open()
+            } else if (updateAskDialog.opened) {
+                updateAskDialog.close()
+            }
+        }
+
         onCriticalErrorThresholdReached: {
             updateDialog.open()
         }
@@ -181,6 +189,13 @@ ApplicationWindow {
 
     UpdateDialog {
         id: updateDialog
+        z: 20
+        uiScale: root.uiScale
+        updater: appUpdater
+    }
+
+    UpdateAskDialog {
+        id: updateAskDialog
         z: 20
         uiScale: root.uiScale
         updater: appUpdater

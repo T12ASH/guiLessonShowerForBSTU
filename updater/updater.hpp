@@ -61,6 +61,7 @@ class Updater : public QObject
     Q_PROPERTY(qreal downloadProgress READ downloadProgress NOTIFY downloadProgressChanged)
     Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY updateAvailableChanged)
     Q_PROPERTY(bool updateReady READ updateReady NOTIFY updateReadyChanged)
+    Q_PROPERTY(bool awaitingDownloadConsent READ awaitingDownloadConsent NOTIFY awaitingDownloadConsentChanged)
     Q_PROPERTY(QString updateFilePath READ updateFilePath NOTIFY updateFilePathChanged)
     Q_PROPERTY(bool hasCriticalError READ hasCriticalError NOTIFY hasCriticalErrorChanged)
     Q_PROPERTY(bool hasCache READ hasCache NOTIFY hasCacheChanged)
@@ -84,6 +85,7 @@ public:
     qreal downloadProgress() const;
     bool updateAvailable() const;
     bool updateReady() const;
+    bool awaitingDownloadConsent() const;
     QString updateFilePath() const;
     bool hasCriticalError() const;
     bool hasCache() const;
@@ -97,6 +99,8 @@ public:
     Q_INVOKABLE void checkForUpdates();
     Q_INVOKABLE void checkForUpdatesFromUrl(const QString& url);
     Q_INVOKABLE void checkManifestData(const QString& jsonContent);
+    Q_INVOKABLE void agreeToDownload();
+    Q_INVOKABLE void declineDownload();
     Q_INVOKABLE void postponeUpdate();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void resetFailureCount();
@@ -113,6 +117,7 @@ signals:
     void downloadProgressChanged();
     void updateAvailableChanged();
     void updateReadyChanged();
+    void awaitingDownloadConsentChanged();
     void updateFilePathChanged();
     void hasCriticalErrorChanged();
     void hasCacheChanged();
@@ -184,6 +189,7 @@ private:
     void setDownloadProgress(qreal progress);
     void setUpdateAvailable(bool available);
     void setUpdateReady(bool ready);
+    void setAwaitingDownloadConsent(bool awaiting);
     void setUpdateFilePath(const QString& path);
     void setStatusMessage(const QString& message);
 
@@ -219,6 +225,7 @@ private:
     qreal m_downloadProgress = 0.0;
     bool m_updateAvailable = false;
     bool m_updateReady = false;
+    bool m_awaitingDownloadConsent = false;
     bool m_hasCriticalError = false;
     bool m_receiveTestVersions = false;
     int m_failureCount = 0;

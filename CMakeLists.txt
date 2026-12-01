@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(BSTUcurriculum VERSION 1.1.3 LANGUAGES CXX)
+project(BSTUcurriculum VERSION 1.1.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,7 @@ qt_add_qml_module(appBSTUcurriculum
         components/PeriodPickerPopup.qml
         components/SettingsDialog.qml
         components/UpdateDialog.qml
+        components/UpdateAskDialog.qml
         components/LessonCard.qml
         components/DaySelectorBar.qml
         views/SetupScreen.qml
