@@ -44,6 +44,7 @@ Popup {
     }
 
     onOpened: {
+        searchDebounce.stop()
         groupSearchQuery = ""
         groupSearchInput.text = ""
     }
@@ -110,6 +111,7 @@ Popup {
 
         TextField {
             id: groupSearchInput
+            inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
             Layout.fillWidth: true
             Layout.preferredHeight: 42
             color: "#ffffff"
@@ -142,9 +144,13 @@ Popup {
                 border.color: groupSearchInput.activeFocus ? "#e11d48" : "#2e2e38"
                 border.width: 1.5
             }
-            onTextChanged: {
-                control.groupSearchQuery = text
-            }
+            onTextChanged: searchDebounce.restart()
+        }
+
+        Timer {
+            id: searchDebounce
+            interval: 150
+            onTriggered: control.groupSearchQuery = groupSearchInput.text
         }
 
         Button {
@@ -210,6 +216,7 @@ Popup {
 
         ListView {
             id: groupListView
+            reuseItems: true
             visible: scheduleManager.availableGroups.length > 0
             Layout.fillWidth: true
             Layout.fillHeight: true

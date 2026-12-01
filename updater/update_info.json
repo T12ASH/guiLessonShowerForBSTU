@@ -2,7 +2,7 @@
   "version": "v1.1.2",
   "release_page": "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/tag/v1.1.2",
   "changelog": "v1.1.1 ---> v1.1.2\n  - Добавлен масштаб интерфейса в настройках",
-  "type": "test",
+  "type": "release",
   "platforms": {
         "android": {
             "filetype": ".apk",
