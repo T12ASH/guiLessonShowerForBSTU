@@ -232,9 +232,8 @@ Updater::Updater(QObject* parent)
 {
     m_manifestMirrors = {
         QStringLiteral("https://github.com/T12ASH/guiLessonShowerForBSTU/releases/latest/download/update_info.json"),
-        QStringLiteral("https://github.com/T12ASH/guiLessonShowerForBSTU/releases/latest/download/latest.json"),
-        QStringLiteral("https://codeberg.org/T12ASH/guiLessonShowerForBSTU/releases/download/latest/update_info.json"),
-        QStringLiteral("https://codeberg.org/T12ASH/guiLessonShowerForBSTU/releases/download/latest/latest.json")
+        QStringLiteral("https://raw.githubusercontent.com/T12ASH/guiLessonShowerForBSTU/main/updater/update_info.json"),
+        QStringLiteral("https://raw.githubusercontent.com/T12ASH/guiLessonShowerForBSTU/master/updater/update_info.json")
     };
 
     m_retryTimer->setSingleShot(true);
@@ -246,10 +245,8 @@ Updater::Updater(QObject* parent)
     m_receiveTestVersions = settings.value(QString::fromLatin1(SETTINGS_RECEIVE_TEST_KEY), false).toBool();
     m_failureCount = settings.value(QString::fromLatin1(SETTINGS_FAIL_KEY), 0).toInt();
 
-    // 1. Read installed app version from bundled update_info.json
     loadCurrentVersionFromLocalJson();
 
-    // 2. Remove broken partial .tmp files, and wipe cache if user already updated
     cleanStaleTempFiles();
     cleanupIfAlreadyUpdated();
 
@@ -270,8 +267,7 @@ Updater::~Updater()
 
 void Updater::loadCurrentVersionFromLocalJson()
 {
-    // The compiled version identifies the installed application. The bundled
-    // update manifest describes release metadata and can intentionally be stale.
+
     const QString compiledVersion = QCoreApplication::applicationVersion().trimmed();
     if (VersionInfo::parse(compiledVersion).isValid) {
         m_currentVersion = compiledVersion;
@@ -403,6 +399,7 @@ bool Updater::isDownloading() const { return m_isDownloading; }
 qreal Updater::downloadProgress() const { return m_downloadProgress; }
 bool Updater::updateAvailable() const { return m_updateAvailable; }
 bool Updater::updateReady() const { return m_updateReady; }
+bool Updater::awaitingDownloadConsent() const { return m_awaitingDownloadConsent; }
 QString Updater::updateFilePath() const { return m_updateFilePath; }
 bool Updater::hasCriticalError() const { return m_hasCriticalError; }
 bool Updater::hasCache() const
@@ -541,7 +538,6 @@ void Updater::fetchManifestFromNextMirror()
         m_manifestHadNonNetworkFailure = false;
         m_manifestHadNetworkFailure = false;
 
-        // No network or mirrors reachable: still offer a previously downloaded update.
         if (tryLoadCachedUpdate()) {
             return;
         }
@@ -656,8 +652,6 @@ UpdateManifest Updater::parseManifest(const QByteArray& data) const
     QJsonObject selected = root;
     QString manifestType = root.value(QStringLiteral("type")).toString().trimmed();
 
-    // New manifests contain separate stable and test entries. Select test only
-    // when receiving test versions is enabled and test is newer than stable.
     const bool hasStable = root.value(QStringLiteral("stable")).isObject();
     const bool hasTest = root.value(QStringLiteral("test")).isObject();
     if (hasStable || hasTest) {
@@ -781,7 +775,6 @@ void Updater::processManifest(const UpdateManifest& manifest)
         return;
     }
 
-    // Remote version is same or older -> wipe cache and download nothing
     if (!isVersionGreater(manifest.version, m_currentVersion)) {
         qDebug() << "[Updater] Application is up-to-date:" << m_currentVersion << ">= remote" << manifest.version;
         cleanCacheDir();
@@ -823,7 +816,6 @@ void Updater::processManifest(const UpdateManifest& manifest)
 
     const QString destFile = targetFilePath(manifest.version, manifest.platformInfo.filetype);
 
-    // If this exact latest version is already cached, prune any orphaned files and verify it
     if (QFile::exists(destFile)) {
         pruneCacheExcept({ destFile, cachedManifestPath() });
         setStatusMessage(QStringLiteral("Verifying cached update..."));
@@ -831,10 +823,10 @@ void Updater::processManifest(const UpdateManifest& manifest)
         return;
     }
 
-    // Newer version than cached (or empty cache) -> wipe old cache and download fresh package silently
-    cleanCacheDir();
     resetUpdateState();
-    startDownload();
+    setAwaitingDownloadConsent(true);
+    setStatusMessage(QStringLiteral("Update available. Waiting for download confirmation..."));
+    emit updateCheckFinished(true);
 }
 
 void Updater::startDownload()
@@ -1217,7 +1209,6 @@ void Updater::cancelActiveOperations()
     abortManifestReply();
     abortDownloadReply();
     closeTempFile();
-    // Only delete incomplete .tmp files on exit — preserve already verified postponed APK!
     cleanStaleTempFiles();
 }
 
@@ -1335,6 +1326,7 @@ void Updater::resetUpdateState()
 {
     setUpdateAvailable(false);
     setUpdateReady(false);
+    setAwaitingDownloadConsent(false);
     setUpdateFilePath(QString());
 }
 
@@ -1405,6 +1397,14 @@ void Updater::setUpdateReady(bool ready)
     }
 }
 
+void Updater::setAwaitingDownloadConsent(bool awaiting)
+{
+    if (m_awaitingDownloadConsent != awaiting) {
+        m_awaitingDownloadConsent = awaiting;
+        emit awaitingDownloadConsentChanged();
+    }
+}
+
 void Updater::setUpdateFilePath(const QString& path)
 {
     if (m_updateFilePath != path) {
@@ -1465,6 +1465,35 @@ void Updater::postponeUpdate()
 {
     qDebug() << "[Updater] Update postponed by user. Package preserved in temp_updater/.";
     setUpdateAvailable(false);
+}
+
+void Updater::agreeToDownload()
+{
+    if (!m_awaitingDownloadConsent) {
+        return;
+    }
+
+    if (!m_currentManifest.isValid
+        || !isVersionGreater(m_currentManifest.version, m_currentVersion)) {
+        qWarning() << "[Updater] agreeToDownload: no valid pending update, aborting.";
+        setAwaitingDownloadConsent(false);
+        return;
+    }
+
+    setAwaitingDownloadConsent(false);
+    startDownload();
+}
+
+void Updater::declineDownload()
+{
+    if (!m_awaitingDownloadConsent) {
+        return;
+    }
+
+    qDebug() << "[Updater] User declined update download.";
+    setAwaitingDownloadConsent(false);
+    resetUpdateState();
+    setStatusMessage(QStringLiteral("Update declined."));
 }
 
 void Updater::cleanCache()

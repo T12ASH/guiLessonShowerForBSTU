@@ -1,14 +1,14 @@
 {
-  "version": "v1.1.2",
-  "release_page": "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/tag/v1.1.2",
-  "changelog": "v1.1.1 ---> v1.1.2\n  - Добавлен масштаб интерфейса в настройках",
+  "version": "v1.1.3",
+  "release_page": "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/tag/v1.1.3",
+  "changelog": "v1.1.2 ---> v1.1.3\n  - Исправлена система обновлений: теперь apk не скачивается сам, а только после разрешения\n - Исправлен баг с AOSP клавиатурой\n  - Google Protect всё еще помечает приложение опасным, это пока что не исправленно. Перед установкой проверяйте .apk антивирусом",
   "type": "release",
   "platforms": {
         "android": {
             "filetype": ".apk",
-            "sha256": "20e2dbcffe95e9f03577383c360db58a9b800f810a17945065125066bd6f3b45",
+            "sha256": "50ea6dd3edd31e905572f06eb79f81067e5f891002e0cd2e9ebed5f8964b1813",
             "mirrors": [
-                "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/download/v1.1.2/appBSTUcurriculum.apk"
+                "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/download/v1.1.3/appBSTUcurriculum.apk"
             ]
         }
   }

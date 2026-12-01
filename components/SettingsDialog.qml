@@ -586,16 +586,18 @@ Popup {
                                     if (control.updater.isChecking) return i18n.t("checking_updates")
                                     if (control.updater.isDownloading) return i18n.t("downloading_update") + " (" + Math.round(control.updater.downloadProgress * 100) + "%)"
                                     if (control.updater.updateReady) return i18n.t("new_version_available") + control.updater.newVersion
+                                    if (control.updater.awaitingDownloadConsent) return i18n.t("new_version_available") + control.updater.newVersion
                                     if (control.updater.hasCriticalError) return i18n.t("critical_update_error")
                                     if (control.updater.statusMessage === "Update cache cleared.") return i18n.t("cache_cleared")
                                     if (control.updater.statusMessage === "Application is up-to-date.") return i18n.t("up_to_date")
+                                    if (control.updater.statusMessage === "Update declined.") return i18n.t("up_to_date")
                                     if (control.updater.statusMessage !== "") return control.updater.statusMessage
                                     return i18n.t("up_to_date")
                                 }
                                 font.pixelSize: Math.round(12 * control.uiScale)
                                 color: {
                                     if (!control.updater) return "#a1a1aa"
-                                    if (control.updater.updateReady) return "#34d399"
+                                    if (control.updater.updateReady || control.updater.awaitingDownloadConsent) return "#34d399"
                                     if (control.updater.hasCriticalError) return "#f87171"
                                     return "#a1a1aa"
                                 }
@@ -689,6 +691,7 @@ Popup {
                                         text: {
                                             if (!control.updater) return ""
                                             if (control.updater.updateReady) return i18n.t("install_now")
+                                            if (control.updater.awaitingDownloadConsent) return i18n.t("download")
                                             if (control.updater.isChecking) return i18n.t("loading")
                                             return i18n.t("check_updates")
                                         }
@@ -702,7 +705,7 @@ Popup {
 
                                 background: Rectangle {
                                     color: {
-                                        if (control.updater && control.updater.updateReady) {
+                                        if (control.updater && (control.updater.updateReady || control.updater.awaitingDownloadConsent)) {
                                             return checkOrInstallBtn.pressed ? "#059669" : "#10b981"
                                         }
                                         return checkOrInstallBtn.pressed ? "#3f3f46" : "#27272a"
@@ -714,6 +717,8 @@ Popup {
                                     if (!control.updater) return
                                     if (control.updater.updateReady) {
                                         control.updater.installUpdate()
+                                    } else if (control.updater.awaitingDownloadConsent) {
+                                        control.updater.agreeToDownload()
                                     } else {
                                         control.updater.checkForUpdates()
                                     }
