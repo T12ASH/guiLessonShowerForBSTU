@@ -17,6 +17,8 @@ ColumnLayout {
     property date currentTime: new Date()
     property var updater: null
 
+    readonly property bool isSession: scheduleManager.isSessionMode
+
     signal requestOpenSettings()
     signal daySelected(int index)
 
@@ -188,6 +190,7 @@ ColumnLayout {
     }
 
     DaySelectorBar {
+        visible: !control.isSession
         uiScale: control.uiScale
         isCompact: control.isCompact
         currentDayIndex: control.currentDayIndex
@@ -198,9 +201,96 @@ ColumnLayout {
         }
     }
 
+    ListView {
+        id: sessionListView
+        visible: control.isSession
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        clip: true
+        spacing: 18
+        model: scheduleManager.scheduleDays
+
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+        }
+
+        delegate: ColumnLayout {
+            id: sessionDayDelegate
+            property var dayEntry: modelData
+            width: ListView.view ? ListView.view.width : parent.width
+            spacing: 8
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.dayName : ""
+                    font.bold: true
+                    font.pixelSize: Math.round(14 * control.uiScale)
+                    color: sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday
+                           ? "#4ade80" : "#ffffff"
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
+
+                Rectangle {
+                    visible: sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday
+                    Layout.preferredHeight: 20
+                    Layout.preferredWidth: todayBadgeText.contentWidth + 12
+                    radius: 10
+                    color: "#14532d"
+
+                    Text {
+                        id: todayBadgeText
+                        anchors.fill: parent
+                        text: i18n.t("today")
+                        color: "#4ade80"
+                        font.bold: true
+                        font.pixelSize: Math.round(10 * control.uiScale)
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: sessionDayDelegate.dayEntry
+                         && (!sessionDayDelegate.dayEntry.lessons || sessionDayDelegate.dayEntry.lessons.length === 0)
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.round(56 * control.uiScale)
+                radius: 10
+                color: "#18181b"
+                border.color: "#27272a"
+                border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: i18n.t("no_lessons_day")
+                    color: "#a1a1aa"
+                    font.pixelSize: Math.round(12 * control.uiScale)
+                }
+            }
+
+            Repeater {
+                model: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.lessons : []
+
+                delegate: LessonCard {
+                    width: sessionDayDelegate.width
+                    lessonData: modelData
+                    uiScale: control.uiScale
+                    isCompact: control.isCompact
+                    isViewingToday: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.isToday : false
+                    currentTime: control.currentTime
+                }
+            }
+        }
+    }
+
     SwipeView {
             id: daySwipeView
-            visible: scheduleManager.hasSchedule
+            visible: scheduleManager.hasSchedule && !control.isSession
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
