@@ -87,16 +87,6 @@ class LessonsParser{
         }
 
 
-    fun parseLessonsFromFile(file: File): List<Lesson>{
-        val lines = file.readLines()
-        val list = mutableListOf<Lesson>()
-        for(line in lines){
-            val splt = line.split('|')
-            list.add(Lesson(splt[0], splt[1], splt[2], splt[3], splt[4], splt[5], splt[6]))
-        }
-        return list
-    }
-
     fun parseTeachers(html: String): List<String> {
         val list = mutableListOf<String>()
         val doc = Jsoup.parse(html)

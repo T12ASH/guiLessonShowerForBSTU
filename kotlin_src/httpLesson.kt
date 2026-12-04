@@ -30,32 +30,42 @@ class ScheduleHttpClient{
 
 
     fun getTeacherSchedule(period: String, teacherName: String): String {
-        val body = FormBody.Builder()
-            .add("namedata", "schedule")
-            .add("period", period)
-            .add("teacher", teacherName)
-            .build()
+        try {
+            val body = FormBody.Builder()
+                .add("namedata", "schedule")
+                .add("period", period)
+                .add("teacher", teacherName)
+                .build()
 
-        val req = Request.Builder()
-            .url(bryanskUrl)
-            .post(body)
-            .build()
+            val req = Request.Builder()
+                .url(bryanskUrl)
+                .post(body)
+                .build()
 
-        client.newCall(req).execute().use{response -> return response.body.string()}
+            client.newCall(req).execute().use { response -> return response.body.string() }
+        }
+        catch(e: IOException){
+            return ""
+        }
     }
 
 
     fun getTeachers(period: String, faculty: String): String{
-        val body = FormBody.Builder()
-                  .add("namedata", "group")
-                  .add("faculty", faculty)
-                  .add("period", period)
-                  .add("form", "teacher")
-                  .build()
-        val req = Request.Builder()
-            .url(bryanskUrl)
-            .post(body)
-            .build()
-        client.newCall(req).execute().use { response -> return response.body.string()}
+        try {
+            val body = FormBody.Builder()
+                .add("namedata", "group")
+                .add("faculty", faculty)
+                .add("period", period)
+                .add("form", "teacher")
+                .build()
+            val req = Request.Builder()
+                .url(bryanskUrl)
+                .post(body)
+                .build()
+            client.newCall(req).execute().use { response -> return response.body.string() }
+        }
+        catch(e: IOException){
+            return ""
+        }
     }
 }
