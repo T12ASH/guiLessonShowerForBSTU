@@ -70,3 +70,34 @@ cmake --build build
 Официальный логотип и символика БГТУ (`icons/app.svg`, `android/mipmap-*`) являются собственностью ФГБОУ ВО «БГТУ», не покрываются лицензией GPLv3 и используются исключительно в информационных целях для идентификации учебного заведения. Неофициальное приложение.
 
 > *Примечание: Это неофициальное студенческое приложение. Все данные расписания загружаются напрямую с открытого веб-ресурса БГТУ (`tu-bryansk.ru`).*
+
+---
+
+##  Установка через RPM (Fedora)
+
+Сборка и установка пакета для Fedora 44:
+
+```bash
+# 1. Установите зависимости сборки
+sudo dnf builddep packaging/rpm/bstu-curriculum.spec
+
+# 2. Создайте дерево сборки (если ещё не создано)
+rpmdev-setuptree
+
+# 3. Скопируйте файлы упаковки в ~/rpmbuild
+cp packaging/rpm/bstu-curriculum.spec ~/rpmbuild/SPECS/
+cp packaging/rpm/bstu-curriculum.desktop ~/rpmbuild/SOURCES/
+cp packaging/rpm/bstu-curriculum.appdata.xml ~/rpmbuild/SOURCES/
+
+# 4. Соберите пакет
+rpmbuild -ba ~/rpmbuild/SPECS/bstu-curriculum.spec
+
+# 5. Установите готовый пакет
+sudo dnf install ~/rpmbuild/RPMS/x86_64/bstu-curriculum-*.rpm
+```
+
+Готовый `.rpm` появится в `~/rpmbuild/RPMS/x86_64/`, исходный пакет (SRPM) — в `~/rpmbuild/SRPMS/`.
+
+### Что в репозитории
+
+Папка `packaging/rpm/` содержит spec-файл, desktop-файл и AppStream-метаинформацию для сборки RPM. Готовые бинарные пакеты (`*.rpm`, `*.src.rpm`) и архивы исходников (`*.tar.gz`) в репозиторий **не коммитьте** — они генерируются из git перед каждой сборкой.
