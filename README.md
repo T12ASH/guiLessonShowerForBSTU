@@ -53,7 +53,7 @@ cmake --build build
 ```bash
 ./build_android.sh
 ```
-###  Установка на RPM-системах(Fedora, RED OS, RHEL, OpenSUSE )
+###  Сборка на RPM-системах(Fedora, RED OS, RHEL, OpenSUSE )
 
 Сборка и установка пакета:
 
