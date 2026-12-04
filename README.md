@@ -53,7 +53,7 @@ cmake --build build
 ```bash
 ./build_android.sh
 ```
-##  Установка на RPM-системах(Fedora, RED OS, RHEL, OpenSUSE )
+###  Установка на RPM-системах(Fedora, RED OS, RHEL, OpenSUSE )
 
 Сборка и установка пакета:
 
@@ -75,7 +75,7 @@ rpmbuild -ba ~/rpmbuild/SPECS/bstu-curriculum.spec
 # 5. Установите готовый пакет
 sudo dnf install ~/rpmbuild/RPMS/x86_64/bstu-curriculum-*.rpm
 ```
-## Установка на RPM-системах
+### Установка на RPM-системах
 Скачайте из releases .rpm пакет, зайдите в папку, где скачался пакет и выполните:
 ```bash
 sudo dnf install ./bstu-curriculum-*.rpm
