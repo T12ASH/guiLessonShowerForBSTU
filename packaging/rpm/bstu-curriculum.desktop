@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Расписание БГТУ
+GenericName=Расписание занятий
+Comment=Графический клиент расписания занятий БГТУ
+Exec=appBSTUcurriculum
+Icon=bstu-curriculum
+Terminal=false
+Type=Application
+Categories=Qt;Education;

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop" metadata_license="CC0-1.0">
+  <id>bstu-curriculum.desktop</id>
+  <name>Расписание БГТУ</name>
+  <summary>Графический клиент расписания занятий БГТУ</summary>
+  <description>
+    <p>Кроссплатформенное приложение на C++20 / Qt 6 для просмотра расписания занятий Брянского государственного технического университета.</p>
+  </description>
+  <developer_name>T12ASH</developer_name>
+  <developer_name>overlord_zpyxkhtnvorplimbex</developer_name>
+  <project_license>GPL-3.0-or-later</project_license>
+  <url type="homepage">https://github.com/T12ASH/guiLessonShowerForBSTU</url>
+</component>
