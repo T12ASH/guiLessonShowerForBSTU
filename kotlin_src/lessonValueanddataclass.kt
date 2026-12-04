@@ -1,4 +1,6 @@
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class Lesson(
     val time: String,
     val nameOfLesson: String,
