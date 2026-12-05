@@ -55,7 +55,7 @@ cmake --build build
 ```
 ###  Сборка на RPM-системах(Fedora, RED OS, RHEL, OpenSUSE )
 
-Сборка и установка пакета:
+Сборка и установка пакета, предварительно скачал source code в tar.gz из Releases, и поместив его в ~/rpmbuild/SOURCES/:
 
 ```bash
 # 1. Установите зависимости сборки
@@ -65,20 +65,19 @@ sudo dnf builddep packaging/rpm/bstu-curriculum.spec
 rpmdev-setuptree
 
 # 3. Скопируйте файлы упаковки в ~/rpmbuild
-cp packaging/rpm/bstu-curriculum.spec ~/rpmbuild/SPECS/
-cp packaging/rpm/bstu-curriculum.desktop ~/rpmbuild/SOURCES/
-cp packaging/rpm/bstu-curriculum.appdata.xml ~/rpmbuild/SOURCES/
-cp packaging/rpm/bstu-cirriculun-1.1.4.tar.gz ~/rpmbuild/SOURCES/
+cp packaging/rpm/guiLessonShowerForBSTU.spec ~/rpmbuild/SPECS/
+cp packaging/rpm/guiLessonShowerForBSTU.desktop ~/rpmbuild/SOURCES/
+cp packaging/rpm/guiLessonShowerForBSTU.xml ~/rpmbuild/SOURCES/
 # 4. Соберите пакет
-rpmbuild -ba ~/rpmbuild/SPECS/bstu-curriculum.spec
+rpmbuild -ba ~/rpmbuild/SPECS/guiLessonShowerForBSTU.spec
 
 # 5. Установите готовый пакет
-sudo dnf install ~/rpmbuild/RPMS/x86_64/bstu-curriculum-*.rpm
+sudo dnf install ~/rpmbuild/RPMS/x86_64/guiLessonShowerForBSTU-*.rpm
 ```
 ### Установка на RPM-системах
-Скачайте из releases .rpm пакет, зайдите в папку, где скачался пакет и выполните:
+Скачайте из releases .rpm пакет, зайдите в папку, куда скачался пакет и выполните:
 ```bash
-sudo dnf install ./bstu-curriculum-*.rpm
+sudo dnf install ./guiLessonShowerForBSTU-*.rpm
 ```
 
 ---
