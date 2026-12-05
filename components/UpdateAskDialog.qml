@@ -37,9 +37,9 @@ Popup {
     }
 
     background: Rectangle {
-        color: "#18181b"
+        color: Theme.surface
         radius: 16
-        border.color: "#2e2e38"
+        border.color: Theme.border
         border.width: 1.5
     }
 
@@ -62,7 +62,7 @@ Popup {
                 text: i18n.t("update_ask_title")
                 font.bold: true
                 font.pixelSize: Math.round(16 * control.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
@@ -84,7 +84,7 @@ Popup {
                     }
                 }
                 background: Rectangle {
-                    color: askCloseBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: askCloseBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 16
                 }
                 onClicked: {
@@ -99,15 +99,15 @@ Popup {
         Rectangle {
             Layout.fillWidth: true
             height: 1
-            color: "#27272a"
+            color: Theme.surfaceRaised
         }
 
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(38 * control.uiScale)
             radius: 8
-            color: "#121214"
-            border.color: "#2e2e38"
+            color: Theme.inputColor
+            border.color: Theme.border
             border.width: 1
 
             RowLayout {
@@ -118,14 +118,14 @@ Popup {
                     text: control.activeUpdater ? control.activeUpdater.currentVersion : ""
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#a1a1aa"
+                    color: Theme.textSecondary
                 }
 
                 Text {
                     text: "→"
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#e11d48"
+                    color: Theme.accent
                 }
 
                 Text {
@@ -141,7 +141,7 @@ Popup {
             Layout.fillWidth: true
             text: i18n.t("update_ask_desc")
             font.pixelSize: Math.round(12 * control.uiScale)
-            color: "#9ca3af"
+            color: Theme.textSecondary
             wrapMode: Text.WordWrap
         }
 
@@ -150,8 +150,8 @@ Popup {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(130, changelogText.implicitHeight + 16)
             radius: 8
-            color: "#121214"
-            border.color: "#27272a"
+            color: Theme.inputColor
+            border.color: Theme.surfaceRaised
             border.width: 1
             clip: true
 
@@ -172,7 +172,7 @@ Popup {
                     width: parent.width - 10
                     text: control.activeUpdater ? control.activeUpdater.changelog : ""
                     font.pixelSize: Math.round(11 * control.uiScale)
-                    color: "#d4d4d8"
+                    color: Theme.textBody
                     wrapMode: Text.WordWrap
                 }
             }
@@ -194,13 +194,13 @@ Popup {
                         anchors.fill: parent
                         text: i18n.t("decline")
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#a1a1aa"
+                        color: Theme.textSecondary
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
                 background: Rectangle {
-                    color: declineBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: declineBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 8
                 }
                 onClicked: {
@@ -223,13 +223,13 @@ Popup {
                         text: i18n.t("download")
                         font.bold: true
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.onAccent
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
                 background: Rectangle {
-                    color: downloadBtn.pressed ? "#be123c" : "#e11d48"
+                    color: downloadBtn.pressed ? Theme.accentPressed : Theme.accent
                     radius: 8
                 }
                 onClicked: {

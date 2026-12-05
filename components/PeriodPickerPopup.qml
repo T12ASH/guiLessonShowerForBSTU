@@ -30,9 +30,9 @@ Popup {
     signal periodSelected(string periodCode)
 
     background: Rectangle {
-        color: "#18181b"
+        color: Theme.surface
         radius: 16
-        border.color: "#2e2e38"
+        border.color: Theme.border
         border.width: 1.5
     }
 
@@ -47,7 +47,7 @@ Popup {
                 text: i18n.t("period")
                 font.bold: true
                 font.pixelSize: Math.round(16 * control.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
                 Layout.minimumWidth: 0
@@ -82,7 +82,7 @@ Popup {
                     }
                 }
                 background: Rectangle {
-                    color: closePeriodPickerBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: closePeriodPickerBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 16
                 }
                 onClicked: control.close()
@@ -130,7 +130,7 @@ Popup {
 
                         Text {
                             text: modelData.label
-                            color: perItemBtn.isSelected ? "#ffffff" : "#e4e4e7"
+                            color: perItemBtn.isSelected ? Theme.onAccent : Theme.textBody
                             font.bold: true
                             font.pixelSize: Math.round(13 * control.uiScale)
                             Layout.fillWidth: true
@@ -141,7 +141,7 @@ Popup {
 
                         Text {
                             text: modelData.value
-                            color: perItemBtn.isSelected ? "#fecdd3" : "#a1a1aa"
+                            color: perItemBtn.isSelected ? Theme.onAccentMuted : Theme.textSecondary
                             font.pixelSize: Math.round(11 * control.uiScale)
                             Layout.fillWidth: true
                             Layout.preferredWidth: 0
@@ -152,9 +152,9 @@ Popup {
                 }
 
                 background: Rectangle {
-                    color: perItemBtn.isSelected ? "#e11d48" : (perItemBtn.pressed ? "#27272a" : "#121214")
+                    color: perItemBtn.isSelected ? Theme.accent : (perItemBtn.pressed ? Theme.surfaceRaised : Theme.inputColor)
                     radius: 8
-                    border.color: perItemBtn.isSelected ? "#e11d48" : "#27272a"
+                    border.color: perItemBtn.isSelected ? Theme.accent : Theme.surfaceRaised
                 }
 
                 onClicked: {

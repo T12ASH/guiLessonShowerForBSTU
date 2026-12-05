@@ -31,11 +31,32 @@ Popup {
     property string selectedPeriodDraft: ""
     property var updater: null
 
+    // Appearance state: the custom accent picker is a small HSV editor.
+    property bool customColorExpanded: false
+    property real customHue: 348
+    property real customSat: 0.87
+    property real customVal: 0.88
+
     signal requestGroupPicker()
     signal requestPeriodPicker()
+    signal requestBackgroundPicker()
+
+    function syncCustomFromTheme() {
+        var c = Theme.accent
+        var h = c.hsvHue
+        customHue = h < 0 ? 0 : Math.min(359, Math.round(h * 360))
+        customSat = c.hsvSaturation
+        customVal = Math.max(0.2, c.hsvValue)
+    }
+
+    function applyCustomColor() {
+        Theme.setCustomAccent(Qt.hsva(customHue / 360.0, customSat, customVal, 1.0))
+    }
 
     onOpened: {
         scheduleManager.onSettingsOpened()
+        Theme.clearError()
+        syncCustomFromTheme()
     }
 
     onClosed: {
@@ -43,9 +64,9 @@ Popup {
     }
 
     background: Rectangle {
-        color: "#18181b"
+        color: Theme.surface
         radius: 16
-        border.color: "#2e2e38"
+        border.color: Theme.border
         border.width: 1.5
     }
 
@@ -77,7 +98,7 @@ Popup {
                     text: i18n.t("group_settings")
                     font.bold: true
                     font.pixelSize: Math.round(16 * control.uiScale)
-                    color: "#ffffff"
+                    color: Theme.textPrimary
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     Layout.minimumWidth: 0
@@ -113,7 +134,7 @@ Popup {
                     }
 
                     background: Rectangle {
-                        color: dialogCloseBtn.pressed ? "#3f3f46" : "#27272a"
+                        color: dialogCloseBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                         radius: 16
                     }
 
@@ -124,7 +145,7 @@ Popup {
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
-                color: "#27272a"
+                color: Theme.surfaceRaised
             }
 
             RowLayout {
@@ -135,7 +156,7 @@ Popup {
                     text: i18n.t("languages")
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#ffffff"
+                    color: Theme.textPrimary
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     Layout.minimumWidth: 0
@@ -174,7 +195,7 @@ Popup {
                                 text: (i18n.lang ? i18n.lang.toUpperCase() : "RU")
                                 font.bold: true
                                 font.pixelSize: Math.round(13 * control.uiScale)
-                                color: "#ffffff"
+                                color: Theme.textPrimary
                                 Layout.fillWidth: true
                                 verticalAlignment: Text.AlignVCenter
                             }
@@ -191,9 +212,9 @@ Popup {
                     }
 
                     background: Rectangle {
-                        color: "#121214"
+                        color: Theme.inputColor
                         radius: 8
-                        border.color: (langDropdownBtn.pressed || langPopup.opened) ? "#e11d48" : (langDropdownBtn.hovered ? "#3f3f46" : "#2e2e38")
+                        border.color: (langDropdownBtn.pressed || langPopup.opened) ? Theme.accent : (langDropdownBtn.hovered ? Theme.borderStrong : Theme.border)
                         border.width: 1.5
                     }
 
@@ -214,9 +235,9 @@ Popup {
                         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
                         background: Rectangle {
-                            color: "#18181b"
+                            color: Theme.surface
                             radius: 10
-                            border.color: "#2e2e38"
+                            border.color: Theme.border
                             border.width: 1.5
                         }
 
@@ -262,7 +283,7 @@ Popup {
                                                 text: modelData.name
                                                 font.bold: (i18n.lang === modelData.code)
                                                 font.pixelSize: Math.round(13 * control.uiScale)
-                                                color: (i18n.lang === modelData.code) ? "#ffffff" : "#a1a1aa"
+                                                color: (i18n.lang === modelData.code) ? Theme.textPrimary : Theme.textSecondary
                                                 Layout.fillWidth: true
                                                 verticalAlignment: Text.AlignVCenter
                                             }
@@ -272,14 +293,14 @@ Popup {
                                                 text: modelData.short
                                                 font.bold: true
                                                 font.pixelSize: Math.round(11 * control.uiScale)
-                                                color: (i18n.lang === modelData.code) ? "#e11d48" : "#71717a"
+                                                color: (i18n.lang === modelData.code) ? Theme.accent : Theme.textTertiary
                                                 verticalAlignment: Text.AlignVCenter
                                             }
                                         }
                                     }
 
                                     background: Rectangle {
-                                        color: langItemBtn.pressed ? "#27272a" : (langItemBtn.hovered ? "#222226" : (i18n.lang === modelData.code ? "#27272a" : "transparent"))
+                                        color: langItemBtn.pressed ? Theme.surfaceRaised : (langItemBtn.hovered ? Theme.hoverSurface : (i18n.lang === modelData.code ? Theme.surfaceRaised : "transparent"))
                                         radius: 6
                                     }
 
@@ -302,7 +323,7 @@ Popup {
                     text: i18n.t("group")
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#ffffff"
+                    color: Theme.textPrimary
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     Layout.minimumWidth: 0
@@ -334,7 +355,7 @@ Popup {
 
                             Text {
                                 text: control.selectedGroupDraft !== "" ? control.selectedGroupDraft : control.defaultGroup
-                                color: "#ffffff"
+                                color: Theme.textPrimary
                                 font.pixelSize: Math.round(14 * control.uiScale)
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 0
@@ -355,9 +376,9 @@ Popup {
                     }
 
                     background: Rectangle {
-                        color: "#121214"
+                        color: Theme.inputColor
                         radius: 8
-                        border.color: dialogGroupSelectorBtn.pressed ? "#e11d48" : "#2e2e38"
+                        border.color: dialogGroupSelectorBtn.pressed ? Theme.accent : Theme.border
                         border.width: 1.5
                     }
 
@@ -373,7 +394,7 @@ Popup {
                     text: i18n.t("period")
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#ffffff"
+                    color: Theme.textPrimary
                     Layout.fillWidth: true
                     Layout.preferredWidth: 0
                     Layout.minimumWidth: 0
@@ -407,7 +428,7 @@ Popup {
                                 text: control.selectedPeriodDraft !== ""
                                       ? scheduleManager.periodLabel(control.selectedPeriodDraft)
                                       : i18n.t("period_placeholder")
-                                color: control.selectedPeriodDraft !== "" ? "#ffffff" : "#71717a"
+                                color: control.selectedPeriodDraft !== "" ? Theme.textPrimary : Theme.textTertiary
                                 font.pixelSize: Math.round(13 * control.uiScale)
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 0
@@ -428,9 +449,9 @@ Popup {
                     }
 
                     background: Rectangle {
-                        color: "#121214"
+                        color: Theme.inputColor
                         radius: 8
-                        border.color: dialogPeriodSelectorBtn.pressed ? "#e11d48" : "#2e2e38"
+                        border.color: dialogPeriodSelectorBtn.pressed ? Theme.accent : Theme.border
                         border.width: 1.5
                     }
 
@@ -450,7 +471,7 @@ Popup {
                         text: i18n.t("interfaceScale")
                         font.bold: true
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.textPrimary
                         Layout.fillWidth: true
                         Layout.preferredWidth: 0
                         elide: Text.ElideRight
@@ -459,7 +480,7 @@ Popup {
                     Text {
                         text: Math.round(scaleSlider.value) + "%"
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#a1a1aa"
+                        color: Theme.textSecondary
                     }
 
                     Button {
@@ -472,13 +493,13 @@ Popup {
                         contentItem: Text {
                             elide: Text.ElideRight
                             text: scaleResetBtn.text
-                            color: "#ffffff"
+                            color: Theme.textPrimary
                             font.pixelSize: Math.round(12 * control.uiScale)
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
                         background: Rectangle {
-                            color: scaleResetBtn.pressed ? "#3f3f46" : "#27272a"
+                            color: scaleResetBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                             radius: 8
                         }
                         onClicked: scheduleManager.resetUiScale()
@@ -505,12 +526,12 @@ Popup {
                         width: scaleSlider.availableWidth
                         height: 4
                         radius: 2
-                        color: "#27272a"
+                        color: Theme.surfaceRaised
                         Rectangle {
                             width: scaleSlider.visualPosition * parent.width
                             height: parent.height
                             radius: 2
-                            color: "#e11d48"
+                            color: Theme.accent
                         }
                     }
 
@@ -520,7 +541,494 @@ Popup {
                         width: 22
                         height: 22
                         radius: 11
-                        color: scaleSlider.pressed ? "#fb7185" : "#e11d48"
+                        color: scaleSlider.pressed ? Theme.accentHover : Theme.accent
+                    }
+                }
+            }
+
+            // Appearance: button palette + app background
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Image {
+                        Layout.preferredWidth: Math.round(18 * control.uiScale)
+                        Layout.preferredHeight: Math.round(18 * control.uiScale)
+                        source: "../icons/palette.svg"
+                        fillMode: Image.PreserveAspectFit
+                        mipmap: true
+                    }
+
+                    Text {
+                        text: i18n.t("appearance")
+                        font.bold: true
+                        font.pixelSize: Math.round(13 * control.uiScale)
+                        color: Theme.textPrimary
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Button {
+                        id: themeResetBtn
+                        Layout.preferredHeight: 28
+                        Layout.preferredWidth: Math.round(88 * control.uiScale)
+                        padding: 0
+                        contentItem: Text {
+                            elide: Text.ElideRight
+                            text: i18n.t("reset_appearance")
+                            font.pixelSize: Math.round(11 * control.uiScale)
+                            color: Theme.textTertiary
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                        background: Rectangle {
+                            color: themeResetBtn.pressed ? Theme.surfaceRaised : "transparent"
+                            radius: 6
+                        }
+                        onClicked: {
+                            Theme.resetAppearance()
+                            control.customColorExpanded = false
+                            control.syncCustomFromTheme()
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    radius: 8
+                    color: Theme.inputColor
+                    border.color: Theme.border
+                    border.width: 1
+                    implicitHeight: accentCol.implicitHeight + 20
+
+                    ColumnLayout {
+                        id: accentCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                text: i18n.t("accent_color")
+                                font.pixelSize: Math.round(12 * control.uiScale)
+                                color: Theme.textSecondary
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: Theme.accentHex
+                                font.pixelSize: Math.round(11 * control.uiScale)
+                                color: Theme.textTertiary
+                            }
+                        }
+
+                        GridLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            columns: 6
+                            rowSpacing: 8
+                            columnSpacing: 8
+
+                            Repeater {
+                                model: Theme.presets
+
+                                Item {
+                                    Layout.preferredWidth: Math.round(34 * control.uiScale)
+                                    Layout.preferredHeight: Math.round(34 * control.uiScale)
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: width / 2
+                                        color: modelData.color
+                                        border.width: 2
+                                        border.color: Theme.accentId === modelData.id ? Theme.textPrimary : "transparent"
+
+                                        Behavior on border.color {
+                                            ColorAnimation { duration: 120 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            Theme.setAccentId(modelData.id)
+                                            control.syncCustomFromTheme()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: Math.round(34 * control.uiScale)
+
+                            RowLayout {
+                                anchors.fill: parent
+                                spacing: 10
+
+                                Rectangle {
+                                    Layout.preferredWidth: Math.round(34 * control.uiScale)
+                                    Layout.preferredHeight: Math.round(34 * control.uiScale)
+                                    radius: width / 2
+                                    border.width: 2
+                                    border.color: Theme.accentId === "custom" ? Theme.textPrimary : Theme.border
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: "#f43f5e" }
+                                        GradientStop { position: 0.3; color: "#f59e0b" }
+                                        GradientStop { position: 0.55; color: "#22c55e" }
+                                        GradientStop { position: 0.78; color: "#3b82f6" }
+                                        GradientStop { position: 1.0; color: "#a855f7" }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.preferredWidth: 0
+                                    text: i18n.t("custom_color")
+                                    font.pixelSize: Math.round(12 * control.uiScale)
+                                    color: Theme.textSecondary
+                                    elide: Text.ElideRight
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+
+                                Image {
+                                    Layout.preferredWidth: 12
+                                    Layout.preferredHeight: 12
+                                    source: "../icons/arrow_down.svg"
+                                    rotation: control.customColorExpanded ? 180 : 0
+                                    fillMode: Image.PreserveAspectFit
+                                    mipmap: true
+
+                                    Behavior on rotation {
+                                        NumberAnimation { duration: 120 }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!control.customColorExpanded)
+                                        control.syncCustomFromTheme()
+                                    control.customColorExpanded = !control.customColorExpanded
+                                }
+                            }
+                        }
+
+                        ColumnLayout {
+                            visible: control.customColorExpanded
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Text {
+                                    text: i18n.t("hue")
+                                    font.pixelSize: Math.round(11 * control.uiScale)
+                                    color: Theme.textTertiary
+                                    Layout.preferredWidth: Math.round(74 * control.uiScale)
+                                    elide: Text.ElideRight
+                                }
+
+                                HueSlider {
+                                    id: hueSlider
+                                    Layout.fillWidth: true
+                                    value: control.customHue
+                                    onMoved: {
+                                        control.customHue = value
+                                        control.applyCustomColor()
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Text {
+                                    text: i18n.t("saturation")
+                                    font.pixelSize: Math.round(11 * control.uiScale)
+                                    color: Theme.textTertiary
+                                    Layout.preferredWidth: Math.round(74 * control.uiScale)
+                                    elide: Text.ElideRight
+                                }
+
+                                ThemeSlider {
+                                    id: satSlider
+                                    Layout.fillWidth: true
+                                    from: 0
+                                    to: 100
+                                    value: control.customSat * 100
+                                    trackFrom: Qt.hsva(control.customHue / 360, 0, control.customVal, 1)
+                                    trackTo: Qt.hsva(control.customHue / 360, 1, control.customVal, 1)
+                                    onMoved: {
+                                        control.customSat = value / 100
+                                        control.applyCustomColor()
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Text {
+                                    text: i18n.t("brightness")
+                                    font.pixelSize: Math.round(11 * control.uiScale)
+                                    color: Theme.textTertiary
+                                    Layout.preferredWidth: Math.round(74 * control.uiScale)
+                                    elide: Text.ElideRight
+                                }
+
+                                ThemeSlider {
+                                    id: valSlider
+                                    Layout.fillWidth: true
+                                    from: 20
+                                    to: 100
+                                    value: control.customVal * 100
+                                    trackFrom: "#000000"
+                                    trackTo: Qt.hsva(control.customHue / 360, control.customSat, 1, 1)
+                                    onMoved: {
+                                        control.customVal = value / 100
+                                        control.applyCustomColor()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    radius: 8
+                    color: Theme.inputColor
+                    border.color: Theme.border
+                    border.width: 1
+                    implicitHeight: bgCol.implicitHeight + 20
+
+                    ColumnLayout {
+                        id: bgCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Image {
+                                Layout.preferredWidth: Math.round(16 * control.uiScale)
+                                Layout.preferredHeight: Math.round(16 * control.uiScale)
+                                source: "../icons/image.svg"
+                                fillMode: Image.PreserveAspectFit
+                                mipmap: true
+                            }
+
+                            Text {
+                                text: i18n.t("background")
+                                font.pixelSize: Math.round(12 * control.uiScale)
+                                color: Theme.textSecondary
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                visible: Theme.backgroundId === "image"
+                                text: i18n.t("background_custom")
+                                font.pixelSize: Math.round(11 * control.uiScale)
+                                color: Theme.accent
+                            }
+                        }
+
+                        GridLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            columns: 6
+                            rowSpacing: 8
+                            columnSpacing: 8
+
+                            Repeater {
+                                model: Theme.backgroundPresets
+
+                                Item {
+                                    id: bgTile
+                                    readonly property var presetColors: modelData.colors ? modelData.colors : []
+                                    Layout.preferredWidth: Math.round(34 * control.uiScale)
+                                    Layout.preferredHeight: Math.round(34 * control.uiScale)
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: 8
+                                        border.width: 2
+                                        border.color: Theme.backgroundId === modelData.id ? Theme.textPrimary : Theme.border
+                                        gradient: Gradient {
+                                            GradientStop { position: 0.0; color: bgTile.presetColors.length > 0 ? bgTile.presetColors[0] : Theme.surfaceAlt }
+                                            GradientStop { position: 0.55; color: bgTile.presetColors.length > 1 ? bgTile.presetColors[1] : Theme.surfaceAlt }
+                                            GradientStop { position: 1.0; color: bgTile.presetColors.length > 2 ? bgTile.presetColors[2] : Theme.surfaceAlt }
+                                        }
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: parent.width * 1.25
+                                            height: 2
+                                            radius: 1
+                                            rotation: -45
+                                            color: Theme.textTertiary
+                                            visible: bgTile.presetColors.length === 0
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Theme.setBackgroundPreset(modelData.id)
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Button {
+                                id: chooseBgBtn
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 36
+                                padding: 0
+                                contentItem: Text {
+                                    elide: Text.ElideRight
+                                    text: i18n.t("background_choose")
+                                    font.pixelSize: Math.round(12 * control.uiScale)
+                                    color: Theme.textPrimary
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                                background: Rectangle {
+                                    color: chooseBgBtn.pressed ? Theme.surfaceRaised : Theme.surfaceAlt
+                                    radius: 8
+                                    border.color: chooseBgBtn.pressed ? Theme.accent : Theme.border
+                                    border.width: 1
+                                }
+                                onClicked: control.requestBackgroundPicker()
+                            }
+
+                            Button {
+                                id: removeBgBtn
+                                visible: Theme.hasBackground
+                                Layout.preferredWidth: Math.round(96 * control.uiScale)
+                                Layout.preferredHeight: 36
+                                padding: 0
+                                contentItem: Text {
+                                    elide: Text.ElideRight
+                                    text: i18n.t("background_remove")
+                                    font.pixelSize: Math.round(12 * control.uiScale)
+                                    color: Theme.textTertiary
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                                background: Rectangle {
+                                    color: removeBgBtn.pressed ? Theme.surfaceRaised : "transparent"
+                                    radius: 8
+                                    border.color: Theme.border
+                                    border.width: 1
+                                }
+                                onClicked: Theme.clearBackground()
+                            }
+                        }
+
+                        Text {
+                            visible: Theme.lastError !== ""
+                            Layout.fillWidth: true
+                            text: i18n.t("background_error")
+                            font.pixelSize: Math.round(11 * control.uiScale)
+                            color: "#f87171"
+                            wrapMode: Text.WordWrap
+                        }
+
+                        ColumnLayout {
+                            visible: Theme.hasBackground
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Text {
+                                    text: i18n.t("background_opacity")
+                                    font.pixelSize: Math.round(11 * control.uiScale)
+                                    color: Theme.textTertiary
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    text: Math.round(Theme.backgroundOpacity * 100) + "%"
+                                    font.pixelSize: Math.round(11 * control.uiScale)
+                                    color: Theme.textTertiary
+                                }
+                            }
+
+                            ThemeSlider {
+                                Layout.fillWidth: true
+                                from: 15
+                                to: 100
+                                value: Theme.backgroundOpacity * 100
+                                trackFrom: "#15151a"
+                                trackTo: "#e4e4e7"
+                                onMoved: Theme.setBackgroundOpacity(value / 100)
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                Layout.topMargin: 4
+
+                                Text {
+                                    text: i18n.t("background_dim")
+                                    font.pixelSize: Math.round(11 * control.uiScale)
+                                    color: Theme.textTertiary
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    text: Math.round(Theme.backgroundDim * 100) + "%"
+                                    font.pixelSize: Math.round(11 * control.uiScale)
+                                    color: Theme.textTertiary
+                                }
+                            }
+
+                            ThemeSlider {
+                                Layout.fillWidth: true
+                                from: 0
+                                to: 85
+                                value: Theme.backgroundDim * 100
+                                trackFrom: "#000000"
+                                trackTo: "#4b4b55"
+                                onMoved: Theme.setBackgroundDim(value / 100)
+                            }
+                        }
                     }
                 }
             }
@@ -546,7 +1054,7 @@ Popup {
                         text: i18n.t("app_update")
                         font.bold: true
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.textPrimary
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                     }
@@ -554,15 +1062,15 @@ Popup {
                     Text {
                         text: control.updater ? control.updater.currentVersion : ""
                         font.pixelSize: Math.round(12 * control.uiScale)
-                        color: "#a1a1aa"
+                        color: Theme.textSecondary
                     }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
                     radius: 8
-                    color: "#121214"
-                    border.color: (control.updater && control.updater.updateReady) ? "#34d399" : "#2e2e38"
+                    color: Theme.inputColor
+                    border.color: (control.updater && control.updater.updateReady) ? "#34d399" : Theme.border
                     border.width: 1.5
                     implicitHeight: updateCardCol.implicitHeight + 16
 
@@ -596,10 +1104,10 @@ Popup {
                                 }
                                 font.pixelSize: Math.round(12 * control.uiScale)
                                 color: {
-                                    if (!control.updater) return "#a1a1aa"
+                                    if (!control.updater) return Theme.textSecondary
                                     if (control.updater.updateReady || control.updater.awaitingDownloadConsent) return "#34d399"
                                     if (control.updater.hasCriticalError) return "#f87171"
-                                    return "#a1a1aa"
+                                    return Theme.textSecondary
                                 }
                                 wrapMode: Text.WordWrap
                             }
@@ -622,13 +1130,13 @@ Popup {
                                         text: i18n.t("open_releases")
                                         font.bold: true
                                         font.pixelSize: Math.round(12 * control.uiScale)
-                                        color: "#ffffff"
+                                        color: Theme.onAccent
                                         horizontalAlignment: Text.AlignHCenter
                                         verticalAlignment: Text.AlignVCenter
                                     }
                                 }
                                 background: Rectangle {
-                                    color: criticalOpenReleasesBtn.pressed ? "#be123c" : "#e11d48"
+                                    color: criticalOpenReleasesBtn.pressed ? Theme.accentPressed : Theme.accent
                                     radius: 6
                                 }
                                 onClicked: {
@@ -650,13 +1158,13 @@ Popup {
                                         anchors.fill: parent
                                         text: i18n.t("reset_errors")
                                         font.pixelSize: Math.round(11 * control.uiScale)
-                                        color: "#a1a1aa"
+                                        color: Theme.textSecondary
                                         horizontalAlignment: Text.AlignHCenter
                                         verticalAlignment: Text.AlignVCenter
                                     }
                                 }
                                 background: Rectangle {
-                                    color: criticalResetBtn.pressed ? "#3f3f46" : "#27272a"
+                                    color: criticalResetBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                                     radius: 6
                                 }
                                 onClicked: {
@@ -697,7 +1205,7 @@ Popup {
                                         }
                                         font.bold: true
                                         font.pixelSize: Math.round(12 * control.uiScale)
-                                        color: "#ffffff"
+                                        color: Theme.textPrimary
                                         horizontalAlignment: Text.AlignHCenter
                                         verticalAlignment: Text.AlignVCenter
                                     }
@@ -708,7 +1216,7 @@ Popup {
                                         if (control.updater && (control.updater.updateReady || control.updater.awaitingDownloadConsent)) {
                                             return checkOrInstallBtn.pressed ? "#059669" : "#10b981"
                                         }
-                                        return checkOrInstallBtn.pressed ? "#3f3f46" : "#27272a"
+                                        return checkOrInstallBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                                     }
                                     radius: 6
                                 }
@@ -745,8 +1253,8 @@ Popup {
                                 }
 
                                 background: Rectangle {
-                                    color: clearUpdateCacheBtn.pressed ? "#27272a" : "transparent"
-                                    border.color: clearUpdateCacheBtn.enabled ? "#7f1d1d" : "#27272a"
+                                    color: clearUpdateCacheBtn.pressed ? Theme.surfaceRaised : "transparent"
+                                    border.color: clearUpdateCacheBtn.enabled ? Theme.accentBorder : Theme.surfaceRaised
                                     border.width: 1
                                     radius: 6
                                 }
@@ -762,7 +1270,7 @@ Popup {
                         Rectangle {
                             Layout.fillWidth: true
                             height: 1
-                            color: "#27272a"
+                            color: Theme.surfaceRaised
                         }
 
                         RowLayout {
@@ -775,7 +1283,7 @@ Popup {
                                 Layout.minimumWidth: 0
                                 text: i18n.t("receive_test_versions")
                                 font.pixelSize: Math.round(12 * control.uiScale)
-                                color: "#d4d4d8"
+                                color: Theme.textBody
                                 wrapMode: Text.WordWrap
                                 verticalAlignment: Text.AlignVCenter
 
@@ -817,10 +1325,10 @@ Popup {
                                     width: receiveTestSwitch.width
                                     height: receiveTestSwitch.height
                                     radius: height / 2
-                                    color: receiveTestSwitch.checked ? "#e11d48" : "#27272a"
+                                    color: receiveTestSwitch.checked ? Theme.accent : Theme.surfaceRaised
                                     border.color: receiveTestSwitch.checked
-                                                  ? "#fb7185"
-                                                  : (receiveTestSwitch.hovered ? "#52525b" : "#3f3f46")
+                                                  ? Theme.accentHover
+                                                  : (receiveTestSwitch.hovered ? "#52525b" : Theme.borderStrong)
                                     border.width: 1
 
                                     Behavior on color {
@@ -833,7 +1341,7 @@ Popup {
                                         width: parent.height - 6
                                         height: width
                                         radius: width / 2
-                                        color: receiveTestSwitch.checked ? "#ffffff" : "#a1a1aa"
+                                        color: receiveTestSwitch.checked ? Theme.textPrimary : Theme.textSecondary
 
                                         Behavior on x {
                                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
@@ -858,144 +1366,144 @@ Popup {
             }
 
             RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
+                            Layout.fillWidth: true
+                            spacing: 8
 
-                Repeater {
-                    model: [
-                        { icon: "../icons/telegram.svg", url: "https://t.me/NischevoTeam" },
-                        { icon: "../icons/github.svg", url: "https://github.com/T12ASH/guiLessonShowerForBSTU" },
-                        { icon: "../icons/codeberg.svg", url: "https://codeberg.org/overlord_zpyxkhtnvorplimbex/cliLessonShowerForBSTU" }
-                    ]
+                            Repeater {
+                                model: [
+                                    { icon: "../icons/telegram.svg", url: "https://t.me/NischevoTeam" },
+                                    { icon: "../icons/github.svg", url: "https://github.com/T12ASH/guiLessonShowerForBSTU" },
+                                    { icon: "../icons/codeberg.svg", url: "https://codeberg.org/overlord_zpyxkhtnvorplimbex/cliLessonShowerForBSTU" }
+                                ]
 
-                    Button {
-                        id: linkBtn
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 38
-                        hoverEnabled: true
-                        padding: 0
-                        leftPadding: 0
-                        rightPadding: 0
-                        topPadding: 0
-                        bottomPadding: 0
-                        horizontalPadding: 0
-                        verticalPadding: 0
-                        leftInset: 0
-                        rightInset: 0
-                        topInset: 0
-                        bottomInset: 0
+                                Button {
+                                    id: linkBtn
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 38
+                                    hoverEnabled: true
+                                    padding: 0
+                                    leftPadding: 0
+                                    rightPadding: 0
+                                    topPadding: 0
+                                    bottomPadding: 0
+                                    horizontalPadding: 0
+                                    verticalPadding: 0
+                                    leftInset: 0
+                                    rightInset: 0
+                                    topInset: 0
+                                    bottomInset: 0
 
-                        contentItem: Item {
-                            Image {
-                                anchors.centerIn: parent
-                                width: Math.round(20 * control.uiScale)
-                                height: Math.round(20 * control.uiScale)
-                                source: modelData.icon
-                                fillMode: Image.PreserveAspectFit
-                                mipmap: true
+                                    contentItem: Item {
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: Math.round(20 * control.uiScale)
+                                            height: Math.round(20 * control.uiScale)
+                                            source: modelData.icon
+                                            fillMode: Image.PreserveAspectFit
+                                            mipmap: true
+                                        }
+                                    }
+
+                                    background: Rectangle {
+                                        color: linkBtn.pressed ? Theme.surfaceRaised : (linkBtn.hovered ? Theme.hoverSurface : Theme.inputColor)
+                                        radius: 8
+                                        border.color: linkBtn.pressed ? Theme.accent : (linkBtn.hovered ? Theme.borderStrong : Theme.border)
+                                        border.width: 1.5
+                                    }
+
+                                    onClicked: {
+                                        Qt.openUrlExternally(modelData.url)
+                                    }
+                                }
                             }
                         }
 
-                        background: Rectangle {
-                            color: linkBtn.pressed ? "#27272a" : (linkBtn.hovered ? "#1f1f23" : "#121214")
-                            radius: 8
-                            border.color: linkBtn.pressed ? "#e11d48" : (linkBtn.hovered ? "#3f3f46" : "#2e2e38")
-                            border.width: 1.5
-                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 4
+                            spacing: 10
 
-                        onClicked: {
-                            Qt.openUrlExternally(modelData.url)
+                            Button {
+                                id: dialogCancelBtn
+                                Layout.preferredWidth: Math.round(96 * control.uiScale)
+                                Layout.preferredHeight: 44
+                                padding: 0
+                                leftPadding: 0
+                                rightPadding: 0
+                                topPadding: 0
+                                bottomPadding: 0
+                                horizontalPadding: 0
+                                verticalPadding: 0
+                                leftInset: 0
+                                rightInset: 0
+                                topInset: 0
+                                bottomInset: 0
+
+                                contentItem: Item {
+                                    Text {
+                                        elide: Text.ElideRight
+                                        anchors.fill: parent
+                                        text: i18n.t("cancel")
+                                        font.pixelSize: Math.round(14 * control.uiScale)
+                                        color: Theme.textSecondary
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                }
+
+                                background: Rectangle {
+                                    color: dialogCancelBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
+                                    radius: 8
+                                }
+
+                                onClicked: control.close()
+                            }
+
+                            Button {
+                                id: dialogSaveBtn
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 44
+                                padding: 0
+                                leftPadding: 0
+                                rightPadding: 0
+                                topPadding: 0
+                                bottomPadding: 0
+                                horizontalPadding: 0
+                                verticalPadding: 0
+                                leftInset: 0
+                                rightInset: 0
+                                topInset: 0
+                                bottomInset: 0
+                                enabled: !scheduleManager.isRefreshing
+
+                                contentItem: Item {
+                                    Text {
+                                        elide: Text.ElideRight
+                                        anchors.fill: parent
+                                        text: scheduleManager.isRefreshing ? i18n.t("loading") : i18n.t("save")
+                                        font.bold: true
+                                        font.pixelSize: Math.round(14 * control.uiScale)
+                                        color: Theme.onAccent
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                }
+
+                                background: Rectangle {
+                                    color: dialogSaveBtn.pressed ? Theme.accentPressed : Theme.accent
+                                    radius: 8
+                                }
+
+                                onClicked: {
+                                    var grp = control.selectedGroupDraft.trim()
+                                    var per = control.selectedPeriodDraft.trim()
+                                    if (grp !== "") scheduleManager.setGroup(grp)
+                                    if (per !== "") scheduleManager.setPeriod(per)
+                                    scheduleManager.refreshSchedule()
+                                    control.close()
+                                }
+                            }
                         }
                     }
                 }
             }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                spacing: 10
-
-                Button {
-                    id: dialogCancelBtn
-                    Layout.preferredWidth: Math.round(96 * control.uiScale)
-                    Layout.preferredHeight: 44
-                    padding: 0
-                    leftPadding: 0
-                    rightPadding: 0
-                    topPadding: 0
-                    bottomPadding: 0
-                    horizontalPadding: 0
-                    verticalPadding: 0
-                    leftInset: 0
-                    rightInset: 0
-                    topInset: 0
-                    bottomInset: 0
-
-                    contentItem: Item {
-                        Text {
-                            elide: Text.ElideRight
-                            anchors.fill: parent
-                            text: i18n.t("cancel")
-                            font.pixelSize: Math.round(14 * control.uiScale)
-                            color: "#a1a1aa"
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                        }
-                    }
-
-                    background: Rectangle {
-                        color: dialogCancelBtn.pressed ? "#3f3f46" : "#27272a"
-                        radius: 8
-                    }
-
-                    onClicked: control.close()
-                }
-
-                Button {
-                    id: dialogSaveBtn
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 44
-                    padding: 0
-                    leftPadding: 0
-                    rightPadding: 0
-                    topPadding: 0
-                    bottomPadding: 0
-                    horizontalPadding: 0
-                    verticalPadding: 0
-                    leftInset: 0
-                    rightInset: 0
-                    topInset: 0
-                    bottomInset: 0
-                    enabled: !scheduleManager.isRefreshing
-
-                    contentItem: Item {
-                        Text {
-                            elide: Text.ElideRight
-                            anchors.fill: parent
-                            text: scheduleManager.isRefreshing ? i18n.t("loading") : i18n.t("save")
-                            font.bold: true
-                            font.pixelSize: Math.round(14 * control.uiScale)
-                            color: "#ffffff"
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                        }
-                    }
-
-                    background: Rectangle {
-                        color: dialogSaveBtn.pressed ? "#be123c" : "#e11d48"
-                        radius: 8
-                    }
-
-                    onClicked: {
-                        var grp = control.selectedGroupDraft.trim()
-                        var per = control.selectedPeriodDraft.trim()
-                        if (grp !== "") scheduleManager.setGroup(grp)
-                        if (per !== "") scheduleManager.setPeriod(per)
-                        scheduleManager.refreshSchedule()
-                        control.close()
-                    }
-                }
-            }
-        }
-    }
-}

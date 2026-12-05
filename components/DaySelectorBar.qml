@@ -6,9 +6,9 @@ Rectangle {
     id: control
     Layout.fillWidth: true
     implicitHeight: layout.implicitHeight + (isCompact ? 16 : 20)
-    color: "#18181b"
+    color: Theme.surface
     radius: 10
-    border.color: "#27272a"
+    border.color: Theme.surfaceRaised
     border.width: 1
 
     property real uiScale: 1.0
@@ -41,7 +41,7 @@ Rectangle {
 
                 Text {
                     text: i18n.t("week")
-                    color: "#a1a1aa"
+                    color: Theme.textSecondary
                     font.pixelSize: Math.round(12 * control.uiScale)
                     verticalAlignment: Text.AlignVCenter
                 }
@@ -74,14 +74,14 @@ Rectangle {
                             text: oddBtn.text
                             font.pixelSize: Math.round(12 * control.uiScale)
                             font.bold: oddBtn.checked
-                            color: oddBtn.checked ? "#ffffff" : "#a1a1aa"
+                            color: oddBtn.checked ? Theme.onAccent : Theme.textSecondary
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
 
                     background: Rectangle {
-                        color: oddBtn.checked ? "#e11d48" : "#27272a"
+                        color: oddBtn.checked ? Theme.accent : Theme.surfaceRaised
                         radius: 17
                     }
 
@@ -118,14 +118,14 @@ Rectangle {
                             text: evenBtn.text
                             font.pixelSize: Math.round(12 * control.uiScale)
                             font.bold: evenBtn.checked
-                            color: evenBtn.checked ? "#ffffff" : "#a1a1aa"
+                            color: evenBtn.checked ? Theme.onAccent : Theme.textSecondary
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
 
                     background: Rectangle {
-                        color: evenBtn.checked ? "#e11d48" : "#27272a"
+                        color: evenBtn.checked ? Theme.accent : Theme.surfaceRaised
                         radius: 17
                     }
 
@@ -167,7 +167,7 @@ Rectangle {
                     }
 
                     background: Rectangle {
-                        color: prevDayBtn.pressed ? "#3f3f46" : "#27272a"
+                        color: prevDayBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                         radius: 17
                     }
 
@@ -195,7 +195,7 @@ Rectangle {
                         text: control.currentDayData ? i18n.dayFull(control.currentDayIndex) : ""
                         font.bold: true
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.textPrimary
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
@@ -213,7 +213,7 @@ Rectangle {
                             return i18n.t("school_day")
                         }
                         font.pixelSize: Math.round(10 * control.uiScale)
-                        color: control.isViewingToday ? "#4ade80" : (control.currentDayIndex === 6 || !control.currentDayData || control.currentDayData.lessons.length === 0 ? "#71717a" : "#9ca3af")
+                        color: control.isViewingToday ? "#4ade80" : (control.currentDayIndex === 6 || !control.currentDayData || control.currentDayData.lessons.length === 0 ? Theme.textTertiary : Theme.textSecondary)
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
@@ -248,7 +248,7 @@ Rectangle {
                     }
 
                     background: Rectangle {
-                        color: nextDayBtn.pressed ? "#3f3f46" : "#27272a"
+                        color: nextDayBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                         radius: 17
                     }
 
@@ -296,14 +296,14 @@ Rectangle {
                             text: i18n.dayShort(modelData)
                             font.bold: true
                             font.pixelSize: Math.round(11 * control.uiScale)
-                            color: (control.currentDayIndex === modelData) ? "#ffffff" : "#a1a1aa"
+                            color: (control.currentDayIndex === modelData) ? Theme.onAccent : Theme.textSecondary
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
 
                     background: Rectangle {
-                        color: (control.currentDayIndex === modelData) ? "#e11d48" : "#27272a"
+                        color: (control.currentDayIndex === modelData) ? Theme.accent : Theme.surfaceRaised
                         radius: 16
                     }
 

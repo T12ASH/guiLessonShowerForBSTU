@@ -5,7 +5,7 @@ import QtQuick.Layouts
 Rectangle {
     id: control
     anchors.fill: parent
-    color: "#121214"
+    color: "transparent"
 
     property real uiScale: 1.0
     property string defaultGroup: "О-25-ИСТ-ииап-Б"
@@ -41,8 +41,8 @@ Rectangle {
             Layout.preferredWidth: Math.round(68 * control.uiScale)
             Layout.preferredHeight: Math.round(68 * control.uiScale)
             radius: 16
-            color: "#1c1c22"
-            border.color: "#2e2e38"
+            color: Theme.surfaceAlt
+            border.color: Theme.border
             Layout.alignment: Qt.AlignHCenter
             clip: true
 
@@ -66,7 +66,7 @@ Rectangle {
                 text: i18n.t("title")
                 font.bold: true
                 font.pixelSize: Math.round(20 * control.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
@@ -77,7 +77,7 @@ Rectangle {
                 Layout.minimumWidth: 0
                 text: i18n.t("first_launch_prompt")
                 font.pixelSize: Math.round(13 * control.uiScale)
-                color: "#a1a1aa"
+                color: Theme.textSecondary
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
@@ -86,7 +86,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             height: 1
-            color: "#27272a"
+            color: Theme.surfaceRaised
             Layout.topMargin: 4
             Layout.bottomMargin: 4
         }
@@ -107,7 +107,7 @@ Rectangle {
                 Layout.minimumWidth: 0
                 text: i18n.t("loading_groups")
                 font.pixelSize: Math.round(13 * control.uiScale)
-                color: "#a1a1aa"
+                color: Theme.textSecondary
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
@@ -122,7 +122,7 @@ Rectangle {
                 Layout.preferredWidth: Math.round(44 * control.uiScale)
                 Layout.preferredHeight: Math.round(44 * control.uiScale)
                 radius: 22
-                color: "#27272a"
+                color: Theme.surfaceRaised
                 Layout.alignment: Qt.AlignHCenter
 
                 Image {
@@ -153,7 +153,7 @@ Rectangle {
                 Layout.minimumWidth: 0
                 text: i18n.t("network_error_desc")
                 font.pixelSize: Math.round(12 * control.uiScale)
-                color: "#a1a1aa"
+                color: Theme.textSecondary
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
@@ -182,14 +182,14 @@ Rectangle {
                         text: i18n.t("retry")
                         font.bold: true
                         font.pixelSize: Math.round(14 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.onAccent
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
 
                 background: Rectangle {
-                    color: initialRetryBtn.pressed ? "#be123c" : "#e11d48"
+                    color: initialRetryBtn.pressed ? Theme.accentPressed : Theme.accent
                     radius: 8
                 }
 
@@ -213,7 +213,7 @@ Rectangle {
                     text: i18n.t("group")
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#ffffff"
+                    color: Theme.textPrimary
                     elide: Text.ElideRight
                 }
 
@@ -242,7 +242,7 @@ Rectangle {
 
                             Text {
                                 text: control.selectedGroupDraft !== "" ? control.selectedGroupDraft : control.defaultGroup
-                                color: "#ffffff"
+                                color: Theme.textPrimary
                                 font.pixelSize: Math.round(14 * control.uiScale)
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 0
@@ -263,9 +263,9 @@ Rectangle {
                     }
 
                     background: Rectangle {
-                        color: "#1c1c22"
+                        color: Theme.surfaceAlt
                         radius: 8
-                        border.color: initialGroupSelectorBtn.pressed ? "#e11d48" : "#2e2e38"
+                        border.color: initialGroupSelectorBtn.pressed ? Theme.accent : Theme.border
                         border.width: 1.5
                     }
 
@@ -284,7 +284,7 @@ Rectangle {
                     text: i18n.t("period")
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#ffffff"
+                    color: Theme.textPrimary
                     elide: Text.ElideRight
                 }
 
@@ -315,7 +315,7 @@ Rectangle {
                                 text: control.selectedPeriodDraft !== ""
                                       ? scheduleManager.periodLabel(control.selectedPeriodDraft)
                                       : i18n.t("period_placeholder")
-                                color: control.selectedPeriodDraft !== "" ? "#ffffff" : "#71717a"
+                                color: control.selectedPeriodDraft !== "" ? Theme.textPrimary : Theme.textTertiary
                                 font.pixelSize: Math.round(13 * control.uiScale)
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 0
@@ -336,9 +336,9 @@ Rectangle {
                     }
 
                     background: Rectangle {
-                        color: "#1c1c22"
+                        color: Theme.surfaceAlt
                         radius: 8
-                        border.color: initialPeriodSelectorBtn.pressed ? "#e11d48" : "#2e2e38"
+                        border.color: initialPeriodSelectorBtn.pressed ? Theme.accent : Theme.border
                         border.width: 1.5
                     }
 
@@ -371,14 +371,14 @@ Rectangle {
                         text: scheduleManager.isRefreshing ? i18n.t("loading") : i18n.t("download_schedule")
                         font.bold: true
                         font.pixelSize: Math.round(15 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.onAccent
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
 
                 background: Rectangle {
-                    color: startBtn.pressed ? "#be123c" : "#e11d48"
+                    color: startBtn.pressed ? Theme.accentPressed : Theme.accent
                     radius: 10
                 }
 
@@ -416,7 +416,7 @@ Rectangle {
                 text: i18n.t("created_by")
                 font.bold: true
                 font.pixelSize: Math.round(13 * control.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
                 Layout.minimumWidth: 0
@@ -426,8 +426,8 @@ Rectangle {
             Rectangle {
                 Layout.fillWidth: true
                 radius: 8
-                color: "#1c1c22"
-                border.color: "#2e2e38"
+                color: Theme.surfaceAlt
+                border.color: Theme.border
                 border.width: 1.5
                 implicitHeight: authorsCol.implicitHeight + 16
 
@@ -447,7 +447,7 @@ Rectangle {
                         Text {
                             text: i18n.t("author_1_group")
                             font.pixelSize: Math.round(12 * control.uiScale)
-                            color: "#a1a1aa"
+                            color: Theme.textSecondary
                             Layout.fillWidth: true
                             Layout.preferredWidth: 0
                             Layout.minimumWidth: 0
@@ -459,7 +459,7 @@ Rectangle {
                             text: i18n.t("author_1_name")
                             font.bold: true
                             font.pixelSize: Math.round(12 * control.uiScale)
-                            color: "#ffffff"
+                            color: Theme.textPrimary
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
@@ -471,7 +471,7 @@ Rectangle {
                         Text {
                             text: i18n.t("author_2_group")
                             font.pixelSize: Math.round(12 * control.uiScale)
-                            color: "#a1a1aa"
+                            color: Theme.textSecondary
                             Layout.fillWidth: true
                             Layout.preferredWidth: 0
                             Layout.minimumWidth: 0
@@ -483,7 +483,7 @@ Rectangle {
                             text: i18n.t("author_2_name")
                             font.bold: true
                             font.pixelSize: Math.round(12 * control.uiScale)
-                            color: "#ffffff"
+                            color: Theme.textPrimary
                             verticalAlignment: Text.AlignVCenter
                         }
                     }
@@ -531,9 +531,9 @@ Rectangle {
                     }
 
                     background: Rectangle {
-                        color: linkBtn.pressed ? "#27272a" : (linkBtn.hovered ? "#24242c" : "#1c1c22")
+                        color: linkBtn.pressed ? Theme.surfaceRaised : (linkBtn.hovered ? Theme.hoverSurface : Theme.surfaceAlt)
                         radius: 8
-                        border.color: linkBtn.pressed ? "#e11d48" : (linkBtn.hovered ? "#3f3f46" : "#2e2e38")
+                        border.color: linkBtn.pressed ? Theme.accent : (linkBtn.hovered ? Theme.borderStrong : Theme.border)
                         border.width: 1.5
                     }
 
@@ -581,9 +581,9 @@ Rectangle {
         }
 
         background: Rectangle {
-            color: langSwitchBtn.pressed ? "#27272a" : (langSwitchBtn.hovered ? "#24242c" : "#1c1c22")
+            color: langSwitchBtn.pressed ? Theme.surfaceRaised : (langSwitchBtn.hovered ? Theme.hoverSurface : Theme.surfaceAlt)
             radius: 8
-            border.color: (langSwitchBtn.pressed || setupLangPopup.opened) ? "#e11d48" : (langSwitchBtn.hovered ? "#3f3f46" : "#2e2e38")
+            border.color: (langSwitchBtn.pressed || setupLangPopup.opened) ? Theme.accent : (langSwitchBtn.hovered ? Theme.borderStrong : Theme.border)
             border.width: 1.5
         }
 
@@ -604,9 +604,9 @@ Rectangle {
             closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
             background: Rectangle {
-                color: "#18181b"
+                color: Theme.surface
                 radius: 10
-                border.color: "#2e2e38"
+                border.color: Theme.border
                 border.width: 1.5
             }
 
@@ -652,7 +652,7 @@ Rectangle {
                                     text: modelData.name
                                     font.bold: (i18n.lang === modelData.code)
                                     font.pixelSize: Math.round(13 * control.uiScale)
-                                    color: (i18n.lang === modelData.code) ? "#ffffff" : "#a1a1aa"
+                                    color: (i18n.lang === modelData.code) ? Theme.textPrimary : Theme.textSecondary
                                     Layout.fillWidth: true
                                     verticalAlignment: Text.AlignVCenter
                                 }
@@ -662,14 +662,14 @@ Rectangle {
                                     text: modelData.short
                                     font.bold: true
                                     font.pixelSize: Math.round(11 * control.uiScale)
-                                    color: (i18n.lang === modelData.code) ? "#e11d48" : "#71717a"
+                                    color: (i18n.lang === modelData.code) ? Theme.accent : Theme.textTertiary
                                     verticalAlignment: Text.AlignVCenter
                                 }
                             }
                         }
 
                         background: Rectangle {
-                            color: setupLangItemBtn.pressed ? "#27272a" : (setupLangItemBtn.hovered ? "#222226" : (i18n.lang === modelData.code ? "#27272a" : "transparent"))
+                            color: setupLangItemBtn.pressed ? Theme.surfaceRaised : (setupLangItemBtn.hovered ? Theme.hoverSurface : (i18n.lang === modelData.code ? Theme.surfaceRaised : "transparent"))
                             radius: 6
                         }
 

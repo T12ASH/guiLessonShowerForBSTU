@@ -41,9 +41,9 @@ Popup {
     }
 
     background: Rectangle {
-        color: "#18181b"
+        color: Theme.surface
         radius: 16
-        border.color: control.isCritical ? "#ef4444" : "#2e2e38"
+        border.color: control.isCritical ? "#ef4444" : Theme.border
         border.width: 1.5
     }
 
@@ -67,7 +67,7 @@ Popup {
                 text: control.isCritical ? i18n.t("critical_update_error_title") : i18n.t("update_ready_title")
                 font.bold: true
                 font.pixelSize: Math.round(16 * control.uiScale)
-                color: control.isCritical ? "#f87171" : "#ffffff"
+                color: control.isCritical ? "#f87171" : Theme.textPrimary
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
@@ -89,7 +89,7 @@ Popup {
                     }
                 }
                 background: Rectangle {
-                    color: dialogCloseBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: dialogCloseBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 16
                 }
                 onClicked: {
@@ -105,7 +105,7 @@ Popup {
         Rectangle {
             Layout.fillWidth: true
             height: 1
-            color: "#27272a"
+            color: Theme.surfaceRaised
         }
 
         Rectangle {
@@ -113,8 +113,8 @@ Popup {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.round(38 * control.uiScale)
             radius: 8
-            color: "#121214"
-            border.color: "#2e2e38"
+            color: Theme.inputColor
+            border.color: Theme.border
             border.width: 1
 
             RowLayout {
@@ -125,14 +125,14 @@ Popup {
                     text: control.activeUpdater ? control.activeUpdater.currentVersion : ""
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#a1a1aa"
+                    color: Theme.textSecondary
                 }
 
                 Text {
                     text: "→"
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
-                    color: "#e11d48"
+                    color: Theme.accent
                 }
 
                 Text {
@@ -148,7 +148,7 @@ Popup {
             Layout.fillWidth: true
             text: control.isCritical ? i18n.t("critical_update_error_desc") : i18n.t("update_ready_desc")
             font.pixelSize: Math.round(12 * control.uiScale)
-            color: control.isCritical ? "#fca5a5" : "#9ca3af"
+            color: control.isCritical ? "#fca5a5" : Theme.textSecondary
             wrapMode: Text.WordWrap
         }
 
@@ -157,8 +157,8 @@ Popup {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(130, changelogText.implicitHeight + 16)
             radius: 8
-            color: "#121214"
-            border.color: "#27272a"
+            color: Theme.inputColor
+            border.color: Theme.surfaceRaised
             border.width: 1
             clip: true
 
@@ -179,7 +179,7 @@ Popup {
                     width: parent.width - 10
                     text: control.activeUpdater ? control.activeUpdater.changelog : ""
                     font.pixelSize: Math.round(11 * control.uiScale)
-                    color: "#d4d4d8"
+                    color: Theme.textBody
                     wrapMode: Text.WordWrap
                 }
             }
@@ -208,8 +208,8 @@ Popup {
                     }
                 }
                 background: Rectangle {
-                    color: clearCacheBtn.pressed ? "#27272a" : (clearCacheBtn.hovered ? "#1f1f23" : "transparent")
-                    border.color: clearCacheBtn.pressed ? "#ef4444" : "#3f3f46"
+                    color: clearCacheBtn.pressed ? Theme.surfaceRaised : (clearCacheBtn.hovered ? Theme.hoverSurface : "transparent")
+                    border.color: clearCacheBtn.pressed ? "#ef4444" : Theme.borderStrong
                     border.width: 1
                     radius: 8
                 }
@@ -231,13 +231,13 @@ Popup {
                         anchors.fill: parent
                         text: i18n.t("postpone")
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#a1a1aa"
+                        color: Theme.textSecondary
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
                 background: Rectangle {
-                    color: postponeBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: postponeBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 8
                 }
                 onClicked: {
@@ -259,13 +259,13 @@ Popup {
                         text: i18n.t("install_now")
                         font.bold: true
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.onAccent
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
                 background: Rectangle {
-                    color: installBtn.pressed ? "#be123c" : "#e11d48"
+                    color: installBtn.pressed ? Theme.accentPressed : Theme.accent
                     radius: 8
                 }
                 onClicked: {
@@ -292,14 +292,14 @@ Popup {
                         anchors.fill: parent
                         text: i18n.t("reset_errors")
                         font.pixelSize: Math.round(12 * control.uiScale)
-                        color: "#a1a1aa"
+                        color: Theme.textSecondary
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight
                     }
                 }
                 background: Rectangle {
-                    color: resetFailuresBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: resetFailuresBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 8
                 }
                 onClicked: {
@@ -321,13 +321,13 @@ Popup {
                         text: i18n.t("open_releases")
                         font.bold: true
                         font.pixelSize: Math.round(13 * control.uiScale)
-                        color: "#ffffff"
+                        color: Theme.onAccent
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
                 background: Rectangle {
-                    color: openReleasesBtn.pressed ? "#be123c" : "#e11d48"
+                    color: openReleasesBtn.pressed ? Theme.accentPressed : Theme.accent
                     radius: 8
                 }
                 onClicked: {

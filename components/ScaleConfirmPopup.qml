@@ -26,21 +26,22 @@ Popup {
     }
 
     background: Rectangle {
-        color: "#18181b"
+        color: Theme.surface
         radius: 16
-        border.color: "#2e2e38"
+        border.color: Theme.border
         border.width: 1.5
     }
 
     component ActionButton: Button {
         id: btn
-        property color fillColor: "#27272a"
+        property color fillColor: Theme.surfaceRaised
+        property color labelColor: Theme.textPrimary
         Layout.fillWidth: true
         Layout.preferredHeight: 44
         contentItem: Text {
             elide: Text.ElideRight
             text: btn.text
-            color: "#ffffff"
+            color: btn.labelColor
             font.pixelSize: 15
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
@@ -59,7 +60,7 @@ Popup {
             text: i18n.t("scale_confirm_title")
             font.pixelSize: 17
             font.bold: true
-            color: "#ffffff"
+            color: Theme.textPrimary
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
@@ -67,7 +68,7 @@ Popup {
         Text {
             text: i18n.t("scale_auto_revert") + scheduleManager.previewSecondsLeft + " " + i18n.t("sec_short")
             font.pixelSize: 13
-            color: "#a1a1aa"
+            color: Theme.textSecondary
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
@@ -82,7 +83,8 @@ Popup {
             }
             ActionButton {
                 text: i18n.t("scale_keep")
-                fillColor: "#e11d48"
+                fillColor: Theme.accent
+                labelColor: Theme.onAccent
                 onClicked: scheduleManager.confirmUiScale()
             }
         }
