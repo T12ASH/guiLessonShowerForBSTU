@@ -5,6 +5,7 @@ build-android
 app*
 temp
 AGE*
+packaging
 
 .qtcreator/
 CMakeLists.txt.user*
