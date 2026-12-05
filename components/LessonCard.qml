@@ -72,7 +72,7 @@ Rectangle {
                 state: "past",
                 text: i18n.t("lesson_finished"),
                 iconSource: "",
-                badgeColor: "#9ca3af"
+                badgeColor: Theme.textSecondary
             }
         }
 
@@ -82,17 +82,17 @@ Rectangle {
     opacity: statusInfo.state === "past" ? 0.5 : 1.0
 
     color: {
-        if (statusInfo.state === "current") return "#13281c"
-        if (statusInfo.state === "upcoming_soon") return "#2a1e10"
-        if (statusInfo.state === "past") return "#16161a"
-        return "#1c1c22"
+        if (statusInfo.state === "current") return Theme.cardCurrent
+        if (statusInfo.state === "upcoming_soon") return Theme.cardSoon
+        if (statusInfo.state === "past") return Theme.cardPast
+        return Theme.surfaceAlt
     }
     radius: 10
     border.width: (statusInfo.state === "current" || statusInfo.state === "upcoming_soon") ? 2 : 1
     border.color: {
         if (statusInfo.state === "current") return "#22c55e"
         if (statusInfo.state === "upcoming_soon") return "#f59e0b"
-        return "#2e2e38"
+        return Theme.border
     }
 
     ColumnLayout {
@@ -141,7 +141,7 @@ Rectangle {
                 text: card.lessonData ? card.lessonData.time : ""
                 font.bold: true
                 font.pixelSize: Math.round(13 * card.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 verticalAlignment: Text.AlignVCenter
             }
 
@@ -153,7 +153,7 @@ Rectangle {
                     return t.indexOf("экзамен") !== -1 || t.indexOf("зачет") !== -1 || t.indexOf("консультац") !== -1
                 }
                 visible: !isSessionEvent
-                color: wType === "all" ? "#27272a" : "#1e3a5f"
+                color: wType === "all" ? Theme.surfaceRaised : "#1e3a5f"
                 radius: 4
                 Layout.preferredHeight: 20
                 Layout.preferredWidth: weekTypeLabel.contentWidth + 12
@@ -162,7 +162,7 @@ Rectangle {
                     id: weekTypeLabel
                     anchors.fill: parent
                     text: parent.wType === "all" ? i18n.t("all_weeks") : parent.wType
-                    color: parent.wType === "all" ? "#a1a1aa" : "#60a5fa"
+                    color: parent.wType === "all" ? Theme.textSecondary : "#60a5fa"
                     font.pixelSize: Math.round(10 * card.uiScale)
                     font.bold: true
                     horizontalAlignment: Text.AlignHCenter
@@ -190,7 +190,7 @@ Rectangle {
             text: card.lessonData ? card.lessonData.name : ""
             font.bold: true
             font.pixelSize: Math.round(14 * card.uiScale)
-            color: "#ffffff"
+            color: Theme.textPrimary
             wrapMode: Text.Wrap
             Layout.fillWidth: true
             Layout.preferredWidth: 0
@@ -205,7 +205,7 @@ Rectangle {
                 property string teacherName: card.lessonData ? card.lessonData.teacher : ""
                 text: teacherName
                 font.pixelSize: Math.round(12 * card.uiScale)
-                color: "#d4d4d8"
+                color: Theme.textBody
                 visible: teacherName !== ""
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0

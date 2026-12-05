@@ -50,9 +50,9 @@ Popup {
     }
 
     background: Rectangle {
-        color: "#18181b"
+        color: Theme.surface
         radius: 16
-        border.color: "#2e2e38"
+        border.color: Theme.border
         border.width: 1.5
     }
 
@@ -67,7 +67,7 @@ Popup {
                 text: i18n.t("group")
                 font.bold: true
                 font.pixelSize: Math.round(16 * control.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
                 Layout.minimumWidth: 0
@@ -102,7 +102,7 @@ Popup {
                     }
                 }
                 background: Rectangle {
-                    color: closeGroupPickerBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: closeGroupPickerBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 16
                 }
                 onClicked: control.close()
@@ -114,10 +114,10 @@ Popup {
             inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
             Layout.fillWidth: true
             Layout.preferredHeight: 42
-            color: "#ffffff"
-            selectedTextColor: "#ffffff"
-            selectionColor: "#e11d48"
-            palette.text: "#ffffff"
+            color: Theme.textPrimary
+            selectedTextColor: Theme.textPrimary
+            selectionColor: Theme.accent
+            palette.text: Theme.textPrimary
             font.pixelSize: Math.round(14 * control.uiScale)
             leftPadding: 12
             rightPadding: 12
@@ -127,7 +127,7 @@ Popup {
 
             Text {
                 text: i18n.t("group_placeholder")
-                color: "#71717a"
+                color: Theme.textTertiary
                 font: groupSearchInput.font
                 anchors.left: parent.left
                 anchors.leftMargin: 12
@@ -139,9 +139,9 @@ Popup {
             }
 
             background: Rectangle {
-                color: "#121214"
+                color: Theme.inputColor
                 radius: 8
-                border.color: groupSearchInput.activeFocus ? "#e11d48" : "#2e2e38"
+                border.color: groupSearchInput.activeFocus ? Theme.accent : Theme.border
                 border.width: 1.5
             }
             onTextChanged: searchDebounce.restart()
@@ -176,7 +176,7 @@ Popup {
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
                     text: "+ " + control.groupSearchQuery.trim()
-                    color: "#ffffff"
+                    color: Theme.onAccent
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
                     horizontalAlignment: Text.AlignHCenter
@@ -185,7 +185,7 @@ Popup {
                 }
             }
             background: Rectangle {
-                color: useCustomGroupBtn.pressed ? "#be123c" : "#e11d48"
+                color: useCustomGroupBtn.pressed ? Theme.accentPressed : Theme.accent
                 radius: 8
             }
             onClicked: {
@@ -209,7 +209,7 @@ Popup {
                 Layout.fillWidth: true
                 text: i18n.t("loading_groups")
                 font.pixelSize: Math.round(13 * control.uiScale)
-                color: "#a1a1aa"
+                color: Theme.textSecondary
                 horizontalAlignment: Text.AlignHCenter
             }
         }
@@ -255,7 +255,7 @@ Popup {
 
                         Text {
                             text: modelData
-                            color: grpItemBtn.isSelected ? "#ffffff" : "#e4e4e7"
+                            color: grpItemBtn.isSelected ? Theme.onAccent : Theme.textBody
                             font.bold: grpItemBtn.isSelected
                             font.pixelSize: Math.round(14 * control.uiScale)
                             Layout.fillWidth: true
@@ -265,22 +265,21 @@ Popup {
                             verticalAlignment: Text.AlignVCenter
                         }
 
-                        Image {
+                        Text {
                             visible: grpItemBtn.isSelected
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            source: "../icons/check.svg"
-                            fillMode: Image.PreserveAspectFit
-                            mipmap: true
+                            text: "✓"
+                            color: Theme.onAccent
+                            font.bold: true
+                            font.pixelSize: Math.round(15 * control.uiScale)
                             Layout.alignment: Qt.AlignVCenter
                         }
                     }
                 }
 
                 background: Rectangle {
-                    color: grpItemBtn.isSelected ? "#e11d48" : (grpItemBtn.pressed ? "#27272a" : "#121214")
+                    color: grpItemBtn.isSelected ? Theme.accent : (grpItemBtn.pressed ? Theme.surfaceRaised : Theme.inputColor)
                     radius: 8
-                    border.color: grpItemBtn.isSelected ? "#e11d48" : "#27272a"
+                    border.color: grpItemBtn.isSelected ? Theme.accent : Theme.surfaceRaised
                 }
 
                 onClicked: {

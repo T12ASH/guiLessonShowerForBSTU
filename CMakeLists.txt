@@ -1,18 +1,16 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(BSTUcurriculum VERSION 1.1.4 LANGUAGES CXX)
+project(BSTUcurriculum VERSION 1.1.5 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 Network Svg)
+find_package(Qt6 REQUIRED COMPONENTS Quick QuickControls2 QuickDialogs2 Network Svg)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(appBSTUcurriculum
     src/main.cpp
-    src/schedulemanager.h
-    src/schedulemanager.cpp
 )
 
 target_include_directories(appBSTUcurriculum PRIVATE src updater)
@@ -20,7 +18,7 @@ target_compile_definitions(appBSTUcurriculum PRIVATE APP_VERSION="${PROJECT_VERS
 
 qt_add_qml_module(appBSTUcurriculum
     URI BSTUcurriculum
-    VERSION 1.1.3
+    VERSION 1.1.5
     QML_FILES
         Main.qml
         Translations.js
@@ -31,12 +29,17 @@ qt_add_qml_module(appBSTUcurriculum
         components/UpdateAskDialog.qml
         components/LessonCard.qml
         components/DaySelectorBar.qml
+        components/AppBackground.qml
+        components/ThemeSlider.qml
+        components/HueSlider.qml
         views/SetupScreen.qml
         views/ScheduleView.qml
         components/ScaleConfirmPopup.qml
     RESOURCES
         icons/app.svg
         icons/settings.svg
+        icons/palette.svg
+        icons/image.svg
         icons/close.svg
         icons/check.svg
         icons/arrow_down.svg
@@ -54,6 +57,8 @@ qt_add_qml_module(appBSTUcurriculum
     SOURCES
         src/schedulemanager.h
         src/schedulemanager.cpp
+        src/thememanager.h
+        src/thememanager.cpp
         updater/updater.hpp
         updater/updater.cpp
 )
@@ -62,6 +67,7 @@ target_link_libraries(appBSTUcurriculum
     PRIVATE
         Qt6::Quick
         Qt6::QuickControls2
+        Qt6::QuickDialogs2
         Qt6::Network
         Qt6::Svg
 )

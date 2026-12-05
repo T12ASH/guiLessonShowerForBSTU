@@ -55,8 +55,8 @@ ColumnLayout {
             Layout.preferredWidth: Math.round(36 * control.uiScale)
             Layout.preferredHeight: Math.round(36 * control.uiScale)
             radius: 8
-            color: "#1c1c22"
-            border.color: "#2e2e38"
+            color: Theme.surfaceAlt
+            border.color: Theme.border
             clip: true
 
             Image {
@@ -81,7 +81,7 @@ ColumnLayout {
                 text: i18n.t("title")
                 font.bold: true
                 font.pixelSize: Math.round(15 * control.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }
@@ -92,7 +92,7 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 text: scheduleManager.statusMessage !== "" ? scheduleManager.statusMessage : i18n.t("not_updated")
                 font.pixelSize: Math.round(11 * control.uiScale)
-                color: "#9ca3af"
+                color: Theme.textSecondary
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }
@@ -121,7 +121,7 @@ ColumnLayout {
                     text: scheduleManager.isRefreshing ? i18n.t("loading") : i18n.t("update")
                     font.bold: true
                     font.pixelSize: Math.round(12 * control.uiScale)
-                    color: "#ffffff"
+                    color: Theme.onAccent
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
@@ -129,7 +129,7 @@ ColumnLayout {
             }
 
             background: Rectangle {
-                color: refreshBtn.pressed ? "#be123c" : "#e11d48"
+                color: refreshBtn.pressed ? Theme.accentPressed : Theme.accent
                 radius: 8
             }
 
@@ -178,9 +178,9 @@ ColumnLayout {
             }
 
             background: Rectangle {
-                color: settingsBtn.pressed ? "#3f3f46" : "#27272a"
+                color: settingsBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                 radius: 8
-                border.color: "#3f3f46"
+                border.color: Theme.borderStrong
             }
 
             onClicked: {
@@ -229,7 +229,7 @@ ColumnLayout {
                     font.bold: true
                     font.pixelSize: Math.round(14 * control.uiScale)
                     color: sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday
-                           ? "#4ade80" : "#ffffff"
+                           ? "#4ade80" : Theme.textPrimary
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
@@ -261,14 +261,14 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.round(56 * control.uiScale)
                 radius: 10
-                color: "#18181b"
-                border.color: "#27272a"
+                color: Theme.surface
+                border.color: Theme.surfaceRaised
                 border.width: 1
 
                 Text {
                     anchors.centerIn: parent
                     text: i18n.t("no_lessons_day")
-                    color: "#a1a1aa"
+                    color: Theme.textSecondary
                     font.pixelSize: Math.round(12 * control.uiScale)
                 }
             }
@@ -422,9 +422,9 @@ ColumnLayout {
                     Rectangle {
                         visible: dayPage.lessonsList.length === 0
                         anchors.fill: parent
-                        color: "#18181b"
+                        color: Theme.surface
                         radius: 12
-                        border.color: "#27272a"
+                        border.color: Theme.surfaceRaised
                         border.width: 1
 
                         ColumnLayout {
@@ -438,7 +438,7 @@ ColumnLayout {
                                 Layout.preferredWidth: 52
                                 Layout.preferredHeight: 52
                                 radius: 26
-                                color: "#27272a"
+                                color: Theme.surfaceRaised
                                 Layout.alignment: Qt.AlignHCenter
 
                                 Image {
@@ -458,7 +458,7 @@ ColumnLayout {
                                 text: i18n.t("day_off_title")
                                 font.bold: true
                                 font.pixelSize: Math.round(17 * control.uiScale)
-                                color: "#ffffff"
+                                color: Theme.textPrimary
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
                             }
@@ -468,7 +468,7 @@ ColumnLayout {
                                 Layout.preferredWidth: 0
                                 Layout.minimumWidth: 0
                                 text: i18n.t("no_lessons_day")
-                                color: "#a1a1aa"
+                                color: Theme.textSecondary
                                 font.pixelSize: Math.round(13 * control.uiScale)
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap

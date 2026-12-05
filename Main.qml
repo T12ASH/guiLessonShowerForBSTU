@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import QtQuick.Dialogs
 import "Translations.js" as Translations
 
 ApplicationWindow {
@@ -15,14 +16,16 @@ ApplicationWindow {
     minimumWidth: isMobile ? 0 : 260
     minimumHeight: isMobile ? 0 : 420
     title: i18n.t("title")
-    color: "#121214"
-    palette.window: "#121214"
-    palette.windowText: "#ffffff"
-    palette.base: "#18181b"
-    palette.text: "#ffffff"
-    palette.placeholderText: "#71717a"
-    palette.button: "#27272a"
-    palette.buttonText: "#ffffff"
+    color: Theme.windowColor
+    palette.window: Theme.windowColor
+    palette.windowText: Theme.textPrimary
+    palette.base: Theme.inputColor
+    palette.text: Theme.textPrimary
+    palette.placeholderText: Theme.textTertiary
+    palette.button: Theme.surfaceRaised
+    palette.buttonText: Theme.textPrimary
+    palette.highlight: Theme.accent
+    palette.highlightedText: Theme.onAccent
 
     readonly property real zoom: scheduleManager.uiScalePercent / 100
     readonly property real logicalWidth: root.width / root.zoom
@@ -106,6 +109,10 @@ ApplicationWindow {
         function formatRoom(room) { return Translations.formatRoom(lang, room) }
     }
 
+    AppBackground {
+        id: appBackground
+    }
+
     Item {
         id: scaledRoot
         width: parent.width / root.zoom
@@ -185,6 +192,15 @@ ApplicationWindow {
 
         onRequestGroupPicker: groupPickerPopup.open()
         onRequestPeriodPicker: periodPickerPopup.open()
+        onRequestBackgroundPicker: backgroundFileDialog.open()
+    }
+
+    FileDialog {
+        id: backgroundFileDialog
+        title: i18n.t("background_choose")
+        fileMode: FileDialog.OpenFile
+        nameFilters: [i18n.t("image_files") + " (*.jpg *.jpeg *.png *.webp *.bmp)"]
+        onAccepted: Theme.setBackgroundImageFromUrl(selectedFile)
     }
 
     UpdateDialog {
