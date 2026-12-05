@@ -5,6 +5,7 @@ import java.time.temporal.TemporalAdjusters
 data class LessonWithDate(
     val lesson: Lesson,
     val date: LocalDate,
+    val type: String,
 )
 
 
@@ -41,32 +42,37 @@ class WeekType{
         }
     }
 
-
-    fun allTimeOfSubject(les: Lesson): List<LessonWithDate>{
+    fun allTimeOfSubject(lessons: List<Lesson>, name: String): List<LessonWithDate>{
         val dates = mutableListOf<LessonWithDate>()
+        val pary = lessons.filter{it.nameOfLesson == name}
+        println(pary)
         val start = firstSemestrStart
         val end = LocalDate.of(2027,1,1)
         var current = start
 
         while(!current.isAfter(end)){
-            val week = getWeekType(current)
 
-            val isCorrectDay = when (les.dayOfLesson) {
-                "Понедельник" -> current.dayOfWeek == DayOfWeek.MONDAY
-                "Вторник" -> current.dayOfWeek == DayOfWeek.TUESDAY
-                "Среда" -> current.dayOfWeek == DayOfWeek.WEDNESDAY
-                "Четверг" -> current.dayOfWeek == DayOfWeek.THURSDAY
-                "Пятница" -> current.dayOfWeek == DayOfWeek.FRIDAY
-                "Суббота" -> current.dayOfWeek == DayOfWeek.SATURDAY
-                "Воскресенье" -> current.dayOfWeek == DayOfWeek.SUNDAY
-                else -> false
-            }
-            val isCorrectWeek = les.typeOfWeek == week || les.typeOfWeek == "all"
+                for(les in pary) {
+                    val week = getWeekType(current)
 
-            if(isCorrectDay && isCorrectWeek){
-                dates.add(LessonWithDate(les, current))
-            }
+                    val isCorrectDay = when (les.dayOfLesson) {
+                        "Понедельник" -> current.dayOfWeek == DayOfWeek.MONDAY
+                        "Вторник" -> current.dayOfWeek == DayOfWeek.TUESDAY
+                        "Среда" -> current.dayOfWeek == DayOfWeek.WEDNESDAY
+                        "Четверг" -> current.dayOfWeek == DayOfWeek.THURSDAY
+                        "Пятница" -> current.dayOfWeek == DayOfWeek.FRIDAY
+                        "Суббота" -> current.dayOfWeek == DayOfWeek.SATURDAY
+                        "Воскресенье" -> current.dayOfWeek == DayOfWeek.SUNDAY
+                        else -> false
+                    }
+                    val isCorrectWeek = les.typeOfWeek == week || les.typeOfWeek == "all"
 
+                    if (isCorrectDay && isCorrectWeek) {
+                        dates.add(LessonWithDate(les, current, les.typeOfLesson))
+                    }
+
+
+                }
             current = current.plusDays(1)
         }
 
