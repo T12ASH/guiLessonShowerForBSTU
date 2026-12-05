@@ -85,8 +85,6 @@ class LessonsParser{
         }
         return list
         }
-
-
     fun parseTeachers(html: String): List<String> {
         val list = mutableListOf<String>()
         val doc = Jsoup.parse(html)

@@ -30,42 +30,32 @@ class ScheduleHttpClient{
 
 
     fun getTeacherSchedule(period: String, teacherName: String): String {
-        try {
-            val body = FormBody.Builder()
-                .add("namedata", "schedule")
-                .add("period", period)
-                .add("teacher", teacherName)
-                .build()
+        val body = FormBody.Builder()
+            .add("namedata", "schedule")
+            .add("period", period)
+            .add("teacher", teacherName)
+            .build()
 
-            val req = Request.Builder()
-                .url(bryanskUrl)
-                .post(body)
-                .build()
+        val req = Request.Builder()
+            .url(bryanskUrl)
+            .post(body)
+            .build()
 
-            client.newCall(req).execute().use { response -> return response.body.string() }
-        }
-        catch(e: IOException){
-            return ""
-        }
+        client.newCall(req).execute().use{response -> return response.body.string()}
     }
 
 
     fun getTeachers(period: String, faculty: String): String{
-        try {
-            val body = FormBody.Builder()
-                .add("namedata", "group")
-                .add("faculty", faculty)
-                .add("period", period)
-                .add("form", "teacher")
-                .build()
-            val req = Request.Builder()
-                .url(bryanskUrl)
-                .post(body)
-                .build()
-            client.newCall(req).execute().use { response -> return response.body.string() }
-        }
-        catch(e: IOException){
-            return ""
-        }
+        val body = FormBody.Builder()
+                  .add("namedata", "group")
+                  .add("faculty", faculty)
+                  .add("period", period)
+                  .add("form", "teacher")
+                  .build()
+        val req = Request.Builder()
+            .url(bryanskUrl)
+            .post(body)
+            .build()
+        client.newCall(req).execute().use { response -> return response.body.string()}
     }
 }

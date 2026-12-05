@@ -59,7 +59,7 @@ cmake --build build
 
 ```bash
 # 1. Установите зависимости сборки
-sudo dnf builddep packaging/rpm/bstu-curriculum.spec
+sudo dnf builddep packaging/rpm/guiLessonShowerForBSTU.spec
 
 # 2. Создайте дерево сборки (если ещё не создано)
 rpmdev-setuptree
