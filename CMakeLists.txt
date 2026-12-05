@@ -71,7 +71,8 @@ target_link_libraries(appBSTUcurriculum
         Qt6::Network
         Qt6::Svg
 )
-
+include(GNUInstallDirs)
+install(TARGETS appBSTUcurriculum RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if (ANDROID)
     include(FetchContent)
     FetchContent_Declare(
