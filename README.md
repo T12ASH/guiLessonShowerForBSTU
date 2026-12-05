@@ -53,6 +53,32 @@ cmake --build build
 ```bash
 ./build_android.sh
 ```
+###  Сборка на RPM-системах(Fedora, RED OS, RHEL, OpenSUSE )
+
+Сборка и установка пакета, предварительно скачал source code в tar.gz из Releases, и поместив его в ~/rpmbuild/SOURCES/:
+
+```bash
+# 1. Установите зависимости сборки
+sudo dnf builddep packaging/rpm/bstu-curriculum.spec
+
+# 2. Создайте дерево сборки (если ещё не создано)
+rpmdev-setuptree
+
+# 3. Скопируйте файлы упаковки в ~/rpmbuild
+cp packaging/rpm/guiLessonShowerForBSTU.spec ~/rpmbuild/SPECS/
+cp packaging/rpm/guiLessonShowerForBSTU.desktop ~/rpmbuild/SOURCES/
+cp packaging/rpm/guiLessonShowerForBSTU.xml ~/rpmbuild/SOURCES/
+# 4. Соберите пакет
+rpmbuild -ba ~/rpmbuild/SPECS/guiLessonShowerForBSTU.spec
+
+# 5. Установите готовый пакет
+sudo dnf install ~/rpmbuild/RPMS/x86_64/guiLessonShowerForBSTU-*.rpm
+```
+### Установка на RPM-системах
+Скачайте из releases .rpm пакет, зайдите в папку, куда скачался пакет и выполните:
+```bash
+sudo dnf install ./guiLessonShowerForBSTU-*.rpm
+```
 
 ---
 
@@ -70,3 +96,5 @@ cmake --build build
 Официальный логотип и символика БГТУ (`icons/app.svg`, `android/mipmap-*`) являются собственностью ФГБОУ ВО «БГТУ», не покрываются лицензией GPLv3 и используются исключительно в информационных целях для идентификации учебного заведения. Неофициальное приложение.
 
 > *Примечание: Это неофициальное студенческое приложение. Все данные расписания загружаются напрямую с открытого веб-ресурса БГТУ (`tu-bryansk.ru`).*
+
+---
