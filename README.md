@@ -84,8 +84,7 @@ sudo dnf install ./guiLessonShowerForBSTU-*.rpm
 
 ##  Авторы
 
-* **[overlord_zpyxkhtnvorplimbex](https://codeberg.org/overlord_zpyxkhtnvorplimbex)** - создатель оригинального проекта и концепции парсера расписания ([cliLessonShowerForBSTU](https://codeberg.org/overlord_zpyxkhtnvorplimbex/cliLessonShowerForBSTU)), который лёг в основу этого приложения.
-* [T12ASH](https://github.com/T12ASH) - разработка графического интерфейса на Qt6/QML, мобильной версии под Android.
+[<img src="https://images.weserv.nl/?url=github.com/T12ASH.png&mask=circle" width="50" alt="T12ASH" title="T12ASH" />](https://github.com/T12ASH) [<img src="https://images.weserv.nl/?url=github.com/overlordZpyxkhtnvorplimbex.png&mask=circle" width="50" alt="overlordZpyxkhtnvorplimbex" title="overlordZpyxkhtnvorplimbex" />](https://github.com/overlordZpyxkhtnvorplimbex)
 
 ---
 
