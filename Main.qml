@@ -192,7 +192,27 @@ ApplicationWindow {
 
         onRequestGroupPicker: groupPickerPopup.open()
         onRequestPeriodPicker: periodPickerPopup.open()
+        onRequestTeacherSearch: teacherSearchPopup.open()
+        onRequestAdvancedSettings: advancedSettingsDialog.open()
+    }
+
+    AdvancedSettingsDialog {
+        id: advancedSettingsDialog
+        z: 15
+        uiScale: root.uiScale
+        updater: appUpdater
+
         onRequestBackgroundPicker: backgroundFileDialog.open()
+    }
+
+    TeacherSearchPopup {
+        id: teacherSearchPopup
+        z: 15
+        uiScale: root.uiScale
+        isCompact: root.isCompact
+        periodCode: root.selectedPeriodDraft !== "" ? root.selectedPeriodDraft : scheduleManager.period
+        realTodayIndex: root.realTodayIndex
+        currentTime: root.currentTime
     }
 
     FileDialog {

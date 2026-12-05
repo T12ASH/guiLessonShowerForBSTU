@@ -33,6 +33,13 @@
 #include <algorithm>
 #include <QSettings>
 #include <QLocale>
+#include <QThread>
+#include <QPointer>
+#include <QMetaObject>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
+#include "teacher_api.h"
 
 static QString stripHtml(QString text)
 {
@@ -98,6 +105,12 @@ bool ScheduleManager::isSessionMode() const
     return m_period.trimmed().endsWith(QStringLiteral("_2"));
 }
 
+bool ScheduleManager::isTeacherSessionMode() const
+{
+    const QString per = m_teacherPeriod.isEmpty() ? m_period : m_teacherPeriod;
+    return per.trimmed().endsWith(QStringLiteral("_2"));
+}
+
 bool ScheduleManager::parseDayDate(const QString &dayText, QDate *outDate)
 {
     if (!outDate) {
@@ -137,6 +150,7 @@ ScheduleManager::ScheduleManager(QObject *parent)
     , m_consoleOutput("")
     , m_customIconPath("")
     , m_customIconUrl("")
+    , m_teacherWeekParity(calculateCurrentWeekParity())
     , m_currentReply(nullptr)
     , m_metaReply(nullptr)
 {
@@ -158,6 +172,7 @@ ScheduleManager::ScheduleManager(QObject *parent)
     findBaseDirectory();
     checkCustomIcon();
     loadCachedMeta();
+    loadCachedTeachers();
     loadInfo();
     loadScheduleFromFile();
 
@@ -334,6 +349,37 @@ void ScheduleManager::saveCachedGroups()
     }
 }
 
+void ScheduleManager::loadCachedTeachers()
+{
+    m_availableTeachers.clear();
+    QString teachersPath = QDir(m_baseDir).filePath("teachers.txt");
+    QFile tFile(teachersPath);
+    if (tFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&tFile);
+        while (!in.atEnd()) {
+            QString line = in.readLine().trimmed();
+            if (!line.isEmpty() && !m_availableTeachers.contains(line)) {
+                m_availableTeachers.append(line);
+            }
+        }
+        tFile.close();
+    }
+    emit availableTeachersChanged();
+}
+
+void ScheduleManager::saveCachedTeachers()
+{
+    QString teachersPath = QDir(m_baseDir).filePath("teachers.txt");
+    QFile tFile(teachersPath);
+    if (tFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream out(&tFile);
+        for (const QString &t : m_availableTeachers) {
+            out << t << "\n";
+        }
+        tFile.close();
+    }
+}
+
 void ScheduleManager::rebuildPeriodsVariantList()
 {
     m_availablePeriods.clear();
@@ -467,6 +513,38 @@ void ScheduleManager::setWeekParity(const QString &parity)
         emit weekParityChanged();
         filterLessons();
     }
+}
+
+void ScheduleManager::setTeacherWeekParity(const QString &parity)
+{
+    QString clean = parity.trimmed().toLower();
+    if (clean.contains("нечет") || clean.contains("нечёт") || clean == "не чет") {
+        clean = "не чет";
+    } else {
+        clean = "чет";
+    }
+
+    if (m_teacherWeekParity != clean) {
+        m_teacherWeekParity = clean;
+        emit teacherWeekParityChanged();
+        filterTeacherLessons();
+    }
+}
+
+void ScheduleManager::clearTeacherSchedule()
+{
+    ++m_teacherScheduleRequestId;
+    if (m_isLoadingTeacherSchedule) {
+        m_isLoadingTeacherSchedule = false;
+        emit isLoadingTeacherScheduleChanged();
+    }
+    m_selectedTeacher.clear();
+    m_teacherLessons.clear();
+    m_teacherScheduleDays.clear();
+    m_teacherStatusMessage.clear();
+    emit selectedTeacherChanged();
+    emit teacherStatusMessageChanged();
+    emit teacherScheduleChanged();
 }
 
 bool ScheduleManager::matchesParity(const QString &lessonWeekType, const QString &currentParity) const
@@ -701,6 +779,234 @@ void ScheduleManager::fetchGroupsForPeriod(const QString &periodCode)
     }
 }
 
+void ScheduleManager::fetchTeachersForPeriod(const QString &periodCode)
+{
+    QString per = periodCode.trimmed();
+    if (per.isEmpty()) per = m_period;
+    if (per.isEmpty()) per = defaultAcademicPeriod();
+
+    const quint64 reqId = ++m_teachersRequestId;
+
+    m_hasTeachersError = false;
+    emit hasTeachersErrorChanged();
+
+    m_isLoadingTeachers = true;
+    emit isLoadingTeachersChanged();
+
+    QPointer<ScheduleManager> self(this);
+    auto applyTeachersJson = [self, reqId](const QByteArray &jsonBytes) {
+        if (!self || reqId != self->m_teachersRequestId) {
+            return;
+        }
+
+        QStringList parsedTeachers;
+        const QJsonDocument doc = QJsonDocument::fromJson(jsonBytes);
+        if (doc.isArray()) {
+            const QJsonArray arr = doc.array();
+            parsedTeachers.reserve(arr.size());
+            for (const QJsonValue &v : arr) {
+                const QString name = v.toString().trimmed();
+                if (!name.isEmpty() && !parsedTeachers.contains(name)) {
+                    parsedTeachers.append(name);
+                }
+            }
+        }
+
+        if (!parsedTeachers.isEmpty()) {
+            std::sort(parsedTeachers.begin(), parsedTeachers.end(),
+                      [](const QString &a, const QString &b) {
+                          return QString::localeAwareCompare(a, b) < 0;
+                      });
+            self->m_availableTeachers = parsedTeachers;
+            self->m_hasTeachersError = false;
+            self->saveCachedTeachers();
+            emit self->availableTeachersChanged();
+            emit self->hasTeachersErrorChanged();
+        } else if (self->m_availableTeachers.isEmpty()) {
+            self->m_hasTeachersError = true;
+            emit self->hasTeachersErrorChanged();
+        }
+
+        self->m_isLoadingTeachers = false;
+        emit self->isLoadingTeachersChanged();
+    };
+
+#if defined(Q_OS_ANDROID)
+    QUrl url("https://www.tu-bryansk.ru/education/schedule/schedule.ajax.php");
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded; charset=UTF-8");
+    request.setRawHeader("User-Agent", "Mozilla/5.0 (BSTUcurriculum Android)");
+
+    QByteArray postData;
+    postData.append("namedata=group&faculty=&period=");
+    postData.append(QUrl::toPercentEncoding(per));
+    postData.append("&form=teacher");
+
+    QNetworkReply *reply = m_netManager->post(request, postData);
+    connect(reply, &QNetworkReply::finished, this, [self, reqId, reply, applyTeachersJson]() {
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        const QByteArray htmlBytes = ok ? reply->readAll() : QByteArray();
+        reply->deleteLater();
+        if (!self || reqId != self->m_teachersRequestId) {
+            return;
+        }
+        QByteArray jsonBytes;
+        if (!htmlBytes.isEmpty()) {
+            char *rawJson = teacher_api_parse_teachers_json(htmlBytes.constData());
+            if (rawJson) {
+                jsonBytes = QByteArray(rawJson);
+                teacher_api_free_string(rawJson);
+            }
+        }
+        applyTeachersJson(jsonBytes);
+    });
+#else
+    const QByteArray perUtf8 = per.toUtf8();
+    QThread *worker = QThread::create([self, reqId, perUtf8, applyTeachersJson]() {
+        char *rawJson = teacher_api_get_teachers_json(perUtf8.constData(), "");
+        QByteArray jsonBytes;
+        if (rawJson) {
+            jsonBytes = QByteArray(rawJson);
+            teacher_api_free_string(rawJson);
+        }
+
+        if (!self) return;
+        QMetaObject::invokeMethod(self, [applyTeachersJson, jsonBytes]() {
+            applyTeachersJson(jsonBytes);
+        }, Qt::QueuedConnection);
+    });
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
+#endif
+}
+
+void ScheduleManager::fetchTeacherSchedule(const QString &teacherName, const QString &periodCode)
+{
+    QString cleanTeacher = teacherName.trimmed();
+    if (cleanTeacher.isEmpty()) {
+        return;
+    }
+
+    QString per = periodCode.trimmed();
+    if (per.isEmpty()) per = m_period;
+    if (per.isEmpty()) per = defaultAcademicPeriod();
+
+    const quint64 reqId = ++m_teacherScheduleRequestId;
+
+    m_selectedTeacher = cleanTeacher;
+    m_teacherPeriod = per;
+    m_teacherWeekParity = calculateCurrentWeekParity();
+    m_teacherLessons.clear();
+    m_teacherScheduleDays.clear();
+    m_teacherStatusMessage.clear();
+
+    emit selectedTeacherChanged();
+    emit teacherWeekParityChanged();
+    emit teacherStatusMessageChanged();
+    emit teacherScheduleChanged();
+
+    m_isLoadingTeacherSchedule = true;
+    emit isLoadingTeacherScheduleChanged();
+
+    QPointer<ScheduleManager> self(this);
+    auto applyScheduleJson = [self, reqId](const QByteArray &jsonBytes) {
+        if (!self || reqId != self->m_teacherScheduleRequestId) {
+            return;
+        }
+
+        const bool session = self->isTeacherSessionMode();
+        QList<LessonInfo> parsed;
+
+        const QJsonDocument doc = QJsonDocument::fromJson(jsonBytes);
+        if (doc.isArray()) {
+            const QJsonArray arr = doc.array();
+            parsed.reserve(arr.size());
+            for (const QJsonValue &v : arr) {
+                if (!v.isObject()) continue;
+                const QJsonObject obj = v.toObject();
+                LessonInfo info;
+                info.time = obj.value(QStringLiteral("time")).toString().trimmed();
+                info.name = obj.value(QStringLiteral("nameOfLesson")).toString().trimmed();
+                info.type = obj.value(QStringLiteral("typeOfLesson")).toString().trimmed();
+                info.day = obj.value(QStringLiteral("dayOfLesson")).toString().trimmed();
+                info.teacher = obj.value(QStringLiteral("nameTeacher")).toString().trimmed();
+                info.weekType = obj.value(QStringLiteral("typeOfWeek")).toString().trimmed();
+                info.classRoom = obj.value(QStringLiteral("classRoom")).toString().trimmed();
+                if (session) {
+                    parseDayDate(info.day, &info.date);
+                }
+                if (!info.name.isEmpty()) {
+                    parsed.append(info);
+                }
+            }
+        }
+
+        self->m_teacherLessons = parsed;
+        if (self->m_teacherLessons.isEmpty()) {
+            self->m_teacherStatusMessage = session
+                ? "Расписание сессии пока не опубликовано"
+                : "В расписании преподавателя нет пар";
+        } else {
+            self->m_teacherStatusMessage.clear();
+        }
+
+        self->m_isLoadingTeacherSchedule = false;
+        emit self->isLoadingTeacherScheduleChanged();
+        emit self->teacherStatusMessageChanged();
+        self->filterTeacherLessons();
+    };
+
+#if defined(Q_OS_ANDROID)
+    QUrl url("https://www.tu-bryansk.ru/education/schedule/schedule.ajax.php");
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded; charset=UTF-8");
+    request.setRawHeader("User-Agent", "Mozilla/5.0 (BSTUcurriculum Android)");
+
+    QByteArray postData;
+    postData.append("namedata=schedule&period=");
+    postData.append(QUrl::toPercentEncoding(per));
+    postData.append("&teacher=");
+    postData.append(QUrl::toPercentEncoding(cleanTeacher));
+
+    QNetworkReply *reply = m_netManager->post(request, postData);
+    connect(reply, &QNetworkReply::finished, this, [self, reqId, reply, applyScheduleJson]() {
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        const QByteArray htmlBytes = ok ? reply->readAll() : QByteArray();
+        reply->deleteLater();
+        if (!self || reqId != self->m_teacherScheduleRequestId) {
+            return;
+        }
+        QByteArray jsonBytes;
+        if (!htmlBytes.isEmpty()) {
+            char *rawJson = teacher_api_parse_teacher_schedule_json(htmlBytes.constData());
+            if (rawJson) {
+                jsonBytes = QByteArray(rawJson);
+                teacher_api_free_string(rawJson);
+            }
+        }
+        applyScheduleJson(jsonBytes);
+    });
+#else
+    const QByteArray perUtf8 = per.toUtf8();
+    const QByteArray teacherUtf8 = cleanTeacher.toUtf8();
+    QThread *worker = QThread::create([self, reqId, perUtf8, teacherUtf8, applyScheduleJson]() {
+        char *rawJson = teacher_api_get_teacher_schedule_json(perUtf8.constData(), teacherUtf8.constData());
+        QByteArray jsonBytes;
+        if (rawJson) {
+            jsonBytes = QByteArray(rawJson);
+            teacher_api_free_string(rawJson);
+        }
+
+        if (!self) return;
+        QMetaObject::invokeMethod(self, [applyScheduleJson, jsonBytes]() {
+            applyScheduleJson(jsonBytes);
+        }, Qt::QueuedConnection);
+    });
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
+#endif
+}
+
 void ScheduleManager::loadScheduleFromFile()
 {
     QString schedulePath = QDir(m_baseDir).filePath("Schedule.txt");
@@ -758,13 +1064,13 @@ void ScheduleManager::saveScheduleToFile(const QString &content)
     }
 }
 
-void ScheduleManager::filterLessons()
+QVariantList ScheduleManager::buildScheduleDays(const QList<LessonInfo> &lessons, const QString &parity, bool sessionMode) const
 {
-    const bool session = isSessionMode();
+    QVariantList result;
 
-    if (session) {
+    if (sessionMode) {
         QMap<QDate, QVariantList> grouped;
-        for (const LessonInfo &l : m_allLessons) {
+        for (const LessonInfo &l : lessons) {
             if (!l.date.isValid()) {
                 continue;
             }
@@ -780,7 +1086,6 @@ void ScheduleManager::filterLessons()
             grouped[l.date].append(item);
         }
 
-        m_scheduleDays.clear();
         const QDate today = QDate::currentDate();
         static const QLocale ruLocale(QLocale::Russian);
         for (auto it = grouped.constBegin(); it != grouped.constEnd(); ++it) {
@@ -791,11 +1096,10 @@ void ScheduleManager::filterLessons()
             dayMap["isPast"] = (date < today);
             dayMap["isToday"] = (date == today);
             dayMap["lessons"] = it.value();
-            m_scheduleDays.append(dayMap);
+            result.append(dayMap);
         }
 
-        emit scheduleChanged();
-        return;
+        return result;
     }
 
     const QStringList daysOrder = {
@@ -803,8 +1107,8 @@ void ScheduleManager::filterLessons()
     };
 
     QMap<QString, QVariantList> groupedLessons;
-    for (const LessonInfo &l : m_allLessons) {
-        if (!matchesParity(l.weekType, m_weekParity)) {
+    for (const LessonInfo &l : lessons) {
+        if (!matchesParity(l.weekType, parity)) {
             continue;
         }
 
@@ -820,15 +1124,26 @@ void ScheduleManager::filterLessons()
         groupedLessons[l.day].append(item);
     }
 
-    m_scheduleDays.clear();
     for (const QString &dayName : daysOrder) {
         QVariantMap dayMap;
         dayMap["dayName"] = dayName;
         dayMap["lessons"] = groupedLessons.value(dayName, QVariantList());
-        m_scheduleDays.append(dayMap);
+        result.append(dayMap);
     }
 
+    return result;
+}
+
+void ScheduleManager::filterLessons()
+{
+    m_scheduleDays = buildScheduleDays(m_allLessons, m_weekParity, isSessionMode());
     emit scheduleChanged();
+}
+
+void ScheduleManager::filterTeacherLessons()
+{
+    m_teacherScheduleDays = buildScheduleDays(m_teacherLessons, m_teacherWeekParity, isTeacherSessionMode());
+    emit teacherScheduleChanged();
 }
 
 void ScheduleManager::refreshSchedule(bool silent)
@@ -912,17 +1227,11 @@ void ScheduleManager::onReplyFinished()
     parseHtmlAndPopulate(html);
 }
 
-void ScheduleManager::parseHtmlAndPopulate(const QString &html)
+QList<LessonInfo> ScheduleManager::parseScheduleHtml(const QString &html, bool sessionMode) const
 {
+    QList<LessonInfo> parsedLessons;
     if (html.isEmpty()) {
-        if (!m_isSilentRefresh && m_allLessons.isEmpty()) {
-            m_statusMessage = "Получен пустой ответ от сервера";
-            emit statusMessageChanged();
-        }
-        m_isRefreshing = false;
-        m_isSilentRefresh = false;
-        emit isRefreshingChanged();
-        return;
+        return parsedLessons;
     }
 
     static QRegularExpression trRegex("<tr[^>]*>(.*?)</tr>", QRegularExpression::DotMatchesEverythingOption);
@@ -931,6 +1240,7 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
     static QRegularExpression nameRegex("<td\\b(?=[^>]*class=[\"'][^\"']*schname)[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
     static QRegularExpression typeRegex("<(?:span|div)[^>]*class=[\"'][^\"']*schtype[^\"']*[\"'][^>]*>(.*?)</(?:span|div)>", QRegularExpression::DotMatchesEverythingOption);
     static QRegularExpression teacherRegex("<td\\b(?=[^>]*class=[\"'][^\"']*schteacher)[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
+    static QRegularExpression groupRegex("<td\\b(?=[^>]*class=[\"'][^\"']*schgroup)[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
     static QRegularExpression classRegex("<td\\b(?=[^>]*class=[\"'][^\"']*schclass)[^>]*>(.*?)</td>", QRegularExpression::DotMatchesEverythingOption);
 
     QString currentDay;
@@ -938,10 +1248,6 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
     QString currentTime;
     QString timeForTwoRowspan;
     bool isTwoRowspanActive = false;
-
-    QString fileContent;
-    QList<LessonInfo> parsedLessons;
-    const bool session = isSessionMode();
 
     auto trMatch = trRegex.globalMatch(html);
     while (trMatch.hasNext()) {
@@ -952,7 +1258,7 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         if (dayM.hasMatch()) {
             currentDay = stripHtml(dayM.captured(1));
             currentDate = QDate();
-            if (session) {
+            if (sessionMode) {
                 parseDayDate(currentDay, &currentDate);
             }
         }
@@ -986,6 +1292,12 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         if (teacherM.hasMatch()) {
             nameTeacher = stripHtml(teacherM.captured(1));
         }
+        if (nameTeacher.isEmpty()) {
+            auto groupM = groupRegex.match(rowHtml);
+            if (groupM.hasMatch()) {
+                nameTeacher = stripHtml(groupM.captured(1));
+            }
+        }
 
         QString classRoom;
         auto classM = classRegex.match(rowHtml);
@@ -996,7 +1308,7 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         QString typeOfWeek = "all";
         QString lessonTime = currentTime;
 
-        if (session) {
+        if (sessionMode) {
             typeOfWeek = "all";
         } else if (hasRowspan2) {
             typeOfWeek = "нечёт";
@@ -1024,11 +1336,33 @@ void ScheduleManager::parseHtmlAndPopulate(const QString &html)
         info.weekType = typeOfWeek;
         info.classRoom = classRoom;
         parsedLessons.append(info);
+    }
 
+    return parsedLessons;
+}
+
+void ScheduleManager::parseHtmlAndPopulate(const QString &html)
+{
+    if (html.isEmpty()) {
+        if (!m_isSilentRefresh && m_allLessons.isEmpty()) {
+            m_statusMessage = "Получен пустой ответ от сервера";
+            emit statusMessageChanged();
+        }
+        m_isRefreshing = false;
+        m_isSilentRefresh = false;
+        emit isRefreshingChanged();
+        return;
+    }
+
+    const bool session = isSessionMode();
+    QList<LessonInfo> parsedLessons = parseScheduleHtml(html, session);
+
+    QString fileContent;
+    for (const LessonInfo &info : parsedLessons) {
         fileContent += QString("%1|%2|%3|%4|%5|%6|%7|%8\n")
-                           .arg(lessonTime, nameOfLesson, typeOfLesson, currentDay,
-                                nameTeacher, typeOfWeek, classRoom,
-                                currentDate.isValid() ? currentDate.toString(Qt::ISODate) : QString());
+                           .arg(info.time, info.name, info.type, info.day,
+                                info.teacher, info.weekType, info.classRoom,
+                                info.date.isValid() ? info.date.toString(Qt::ISODate) : QString());
     }
 
     if (!parsedLessons.isEmpty()) {

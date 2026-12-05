@@ -24,6 +24,7 @@ Slider {
         border.color: Theme.border
         border.width: 1
         gradient: Gradient {
+            orientation: Gradient.Horizontal
             GradientStop { position: 0.0; color: control.trackFrom }
             GradientStop { position: 1.0; color: control.trackTo }
         }
