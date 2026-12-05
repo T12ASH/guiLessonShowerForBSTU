@@ -1,14 +1,14 @@
 {
-  "version": "v1.1.4",
-  "release_page": "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/tag/v1.1.4",
-  "changelog": "v1.1.3 ---> v1.1.4\n  - Исправление ошибки с расписанием сессий\n  - Google Protect всё еще помечает приложение опасным, это пока что не исправленно. Перед установкой проверяйте .apk антивирусом",
+  "version": "v1.2.0",
+  "release_page": "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/tag/v1.2.0",
+  "changelog": "v1.1.4 ---> v1.2.0\n  - Добавлено расписание преподов в настройках\n  - Добавлены настройи для кастомизации: цвет, обои, скейл\n  - Улучшен интерфейс\n  - Google Protect перестал помечать приложение опасным!",
   "type": "release",
   "platforms": {
         "android": {
             "filetype": ".apk",
-            "sha256": "b919b747ca0e2e1cd9e6ee20ea417c73097449392401943050d4e6bd0cecea97",
+            "sha256": "6b631cc3a01e9bae02eadd7b1ea6fda1f6da6257980514e5d4c3b6048f8a5a00",
             "mirrors": [
-                "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/download/v1.1.4/appBSTUcurriculum.apk"
+                "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/download/v1.2.0/appBSTUcurriculum.apk"
             ]
         }
   }

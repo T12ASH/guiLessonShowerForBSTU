@@ -23,6 +23,7 @@ Slider {
         border.color: Theme.border
         border.width: 1
         gradient: Gradient {
+            orientation: Gradient.Horizontal
             GradientStop { position: 0.000; color: "#ff0000" }
             GradientStop { position: 0.167; color: "#ffff00" }
             GradientStop { position: 0.333; color: "#00ff00" }

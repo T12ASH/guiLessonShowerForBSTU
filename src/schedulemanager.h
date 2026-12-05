@@ -54,8 +54,18 @@ class ScheduleManager : public QObject
     Q_PROPERTY(bool hasCustomIcon READ hasCustomIcon NOTIFY customIconUrlChanged)
     Q_PROPERTY(int uiScalePercent READ uiScalePercent WRITE setUiScalePercent NOTIFY uiScalePercentChanged)
     Q_PROPERTY(int appliedUiScalePercent READ appliedUiScalePercent CONSTANT)
-    Q_PROPERTY(int uiScalePercent READ uiScalePercent NOTIFY uiScalePercentChanged)
     Q_PROPERTY(int previewSecondsLeft READ previewSecondsLeft NOTIFY previewSecondsLeftChanged)
+
+    // Teacher search & schedule properties (ported from kotlin_src)
+    Q_PROPERTY(QStringList availableTeachers READ availableTeachers NOTIFY availableTeachersChanged)
+    Q_PROPERTY(bool isLoadingTeachers READ isLoadingTeachers NOTIFY isLoadingTeachersChanged)
+    Q_PROPERTY(bool hasTeachersError READ hasTeachersError NOTIFY hasTeachersErrorChanged)
+    Q_PROPERTY(QString selectedTeacher READ selectedTeacher NOTIFY selectedTeacherChanged)
+    Q_PROPERTY(bool isLoadingTeacherSchedule READ isLoadingTeacherSchedule NOTIFY isLoadingTeacherScheduleChanged)
+    Q_PROPERTY(QString teacherStatusMessage READ teacherStatusMessage NOTIFY teacherStatusMessageChanged)
+    Q_PROPERTY(QVariantList teacherScheduleDays READ teacherScheduleDays NOTIFY teacherScheduleChanged)
+    Q_PROPERTY(QString teacherWeekParity READ teacherWeekParity WRITE setTeacherWeekParity NOTIFY teacherWeekParityChanged)
+    Q_PROPERTY(bool isTeacherSessionMode READ isTeacherSessionMode NOTIFY teacherScheduleChanged)
 
 public:
     explicit ScheduleManager(QObject *parent = nullptr);
@@ -89,6 +99,16 @@ public:
 #endif
     }
 
+    QStringList availableTeachers() const { return m_availableTeachers; }
+    bool isLoadingTeachers() const { return m_isLoadingTeachers; }
+    bool hasTeachersError() const { return m_hasTeachersError; }
+    QString selectedTeacher() const { return m_selectedTeacher; }
+    bool isLoadingTeacherSchedule() const { return m_isLoadingTeacherSchedule; }
+    QString teacherStatusMessage() const { return m_teacherStatusMessage; }
+    QVariantList teacherScheduleDays() const { return m_teacherScheduleDays; }
+    QString teacherWeekParity() const { return m_teacherWeekParity; }
+    bool isTeacherSessionMode() const;
+
 public slots:
     void setGroup(const QString &group);
     void setPeriod(const QString &period);
@@ -97,6 +117,10 @@ public slots:
     void refreshSchedule(bool silent = false);
     void onSettingsOpened();
     void fetchGroupsForPeriod(const QString &periodCode);
+    void fetchTeachersForPeriod(const QString &periodCode = QString());
+    void fetchTeacherSchedule(const QString &teacherName, const QString &periodCode = QString());
+    void setTeacherWeekParity(const QString &parity);
+    void clearTeacherSchedule();
     QString calculateCurrentWeekParity() const;
     QString periodLabel(const QString &periodValue) const;
     QString detectFormForGroup(const QString &groupName) const;
@@ -126,6 +150,15 @@ signals:
     void uiScalePercentChanged();
     void previewSecondsLeftChanged();
 
+    void availableTeachersChanged();
+    void isLoadingTeachersChanged();
+    void hasTeachersErrorChanged();
+    void selectedTeacherChanged();
+    void isLoadingTeacherScheduleChanged();
+    void teacherStatusMessageChanged();
+    void teacherScheduleChanged();
+    void teacherWeekParityChanged();
+
 private slots:
     void onReplyFinished();
     void onMetaPageFinished();
@@ -138,11 +171,16 @@ private:
     void loadCachedMeta();
     void saveCachedPeriods();
     void saveCachedGroups();
+    void loadCachedTeachers();
+    void saveCachedTeachers();
     void rebuildPeriodsVariantList();
     void loadScheduleFromFile();
     void saveScheduleToFile(const QString &content);
+    QList<LessonInfo> parseScheduleHtml(const QString &html, bool sessionMode) const;
+    QVariantList buildScheduleDays(const QList<LessonInfo> &lessons, const QString &parity, bool sessionMode) const;
     void parseHtmlAndPopulate(const QString &html);
     void filterLessons();
+    void filterTeacherLessons();
     bool matchesParity(const QString &lessonWeekType, const QString &currentParity) const;
     static bool parseDayDate(const QString &dayText, QDate *outDate);
     void abortGroupReplies();
@@ -174,11 +212,24 @@ private:
     QList<PeriodOption> m_periodOptions;
     QVariantList m_availablePeriods;
 
+    QStringList m_availableTeachers;
+    bool m_isLoadingTeachers = false;
+    bool m_hasTeachersError = false;
+    QString m_selectedTeacher;
+    QString m_teacherPeriod;
+    QString m_teacherWeekParity;
+    bool m_isLoadingTeacherSchedule = false;
+    QString m_teacherStatusMessage;
+    QList<LessonInfo> m_teacherLessons;
+    QVariantList m_teacherScheduleDays;
+
     QNetworkAccessManager *m_netManager;
     QNetworkReply *m_currentReply;
     QNetworkReply *m_metaReply;
     QList<QNetworkReply*> m_groupReplies;
     QStringList m_pendingFetchedGroups;
+    quint64 m_teachersRequestId = 0;
+    quint64 m_teacherScheduleRequestId = 0;
 };
 
 #endif // SCHEDULEMANAGER_H

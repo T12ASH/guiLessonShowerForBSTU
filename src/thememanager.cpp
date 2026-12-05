@@ -43,22 +43,6 @@ const AccentPreset kAccents[] = {
     { "graphite", "Graphite", "#52525b" },
     };
 
-struct BackgroundPreset {
-    const char *id;
-    const char *name;
-    const char *stops[3];
-};
-
-// Gradient presets work everywhere (no files, no permissions) and double as
-// a sensible default for people who don't want a photo behind the schedule.
-const BackgroundPreset kBackgrounds[] = {
-    { "aurora",   "Aurora",   { "#0b1220", "#241a4d", "#4c1d95" } },
-    { "sunset",   "Sunset",   { "#1a0d12", "#7c2d12", "#be123c" } },
-    { "forest",   "Forest",   { "#07130f", "#064e3b", "#166534" } },
-    { "ocean",    "Ocean",    { "#061019", "#0c4a6e", "#0e7490" } },
-    { "graphite", "Graphite", { "#08080a", "#18181b", "#2f2f36" } },
-    };
-
 QColor mixColor(const QColor &from, const QColor &to, qreal amount)
 {
     const qreal a = qBound(0.0, amount, 1.0);
@@ -71,16 +55,6 @@ QColor mixColor(const QColor &from, const QColor &to, qreal amount)
 const AccentPreset *findAccent(const QString &id)
 {
     for (const AccentPreset &p : kAccents) {
-        if (id == QLatin1String(p.id)) {
-            return &p;
-        }
-    }
-    return nullptr;
-}
-
-const BackgroundPreset *findBackground(const QString &id)
-{
-    for (const BackgroundPreset &p : kBackgrounds) {
         if (id == QLatin1String(p.id)) {
             return &p;
         }
@@ -279,57 +253,6 @@ QColor ThemeManager::cardPast() const
 // background
 // ---------------------------------------------------------------------------
 
-QVariantList ThemeManager::backgroundPresets() const
-{
-    QVariantList list;
-
-    QVariantMap none;
-    none[QStringLiteral("id")] = QStringLiteral("none");
-    none[QStringLiteral("name")] = QStringLiteral("None");
-    none[QStringLiteral("colors")] = QStringList{};
-    list.append(none);
-
-    for (const BackgroundPreset &p : kBackgrounds) {
-        QVariantMap item;
-        item[QStringLiteral("id")] = QString::fromLatin1(p.id);
-        item[QStringLiteral("name")] = QString::fromLatin1(p.name);
-        item[QStringLiteral("colors")] = QStringList{ QString::fromLatin1(p.stops[0]),
-                                                     QString::fromLatin1(p.stops[1]),
-                                                     QString::fromLatin1(p.stops[2]) };
-        list.append(item);
-    }
-    return list;
-}
-
-QVariantList ThemeManager::gradientColors(const QString &id) const
-{
-    QVariantList colors;
-    if (const BackgroundPreset *preset = findBackground(id)) {
-        for (const char *stop : preset->stops) {
-            colors.append(QString::fromLatin1(stop));
-        }
-    }
-    return colors;
-}
-
-void ThemeManager::setBackgroundPreset(const QString &id)
-{
-    const QString clean = id.trimmed().toLower();
-    if (clean == m_backgroundId) {
-        return;
-    }
-    if (clean != QLatin1String("none") && clean != QLatin1String("image") && !findBackground(clean)) {
-        return;
-    }
-    m_backgroundId = clean;
-    if (clean != QLatin1String("image")) {
-        m_backgroundImage.clear();
-    }
-    save();
-    emit backgroundChanged();
-    emit themeChanged(); // panel opacity follows the background
-}
-
 void ThemeManager::setBackgroundImageFromUrl(const QUrl &url)
 {
     if (!url.isValid()) {
@@ -499,8 +422,6 @@ void ThemeManager::load()
             m_backgroundId = QStringLiteral("image");
             m_backgroundImage = QUrl::fromLocalFile(path);
         }
-    } else if (findBackground(backgroundId)) {
-        m_backgroundId = backgroundId;
     }
 
     m_backgroundOpacity = qBound(0.15,

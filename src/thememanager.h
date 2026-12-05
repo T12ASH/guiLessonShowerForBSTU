@@ -63,7 +63,6 @@ class ThemeManager : public QObject
     Q_PROPERTY(qreal backgroundOpacity READ backgroundOpacity WRITE setBackgroundOpacity NOTIFY backgroundChanged)
     Q_PROPERTY(qreal backgroundDim READ backgroundDim WRITE setBackgroundDim NOTIFY backgroundChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
-    Q_PROPERTY(QVariantList backgroundPresets READ backgroundPresets CONSTANT)
 
 public:
     explicit ThemeManager(QObject *parent = nullptr);
@@ -109,10 +108,6 @@ public:
     qreal backgroundDim() const { return m_backgroundDim; }
     Q_INVOKABLE void setBackgroundDim(qreal value);
     QString lastError() const { return m_lastError; }
-    QVariantList backgroundPresets() const;
-
-    Q_INVOKABLE QVariantList gradientColors(const QString &id) const;
-    Q_INVOKABLE void setBackgroundPreset(const QString &id);
     Q_INVOKABLE void setBackgroundImageFromUrl(const QUrl &url);
     Q_INVOKABLE void clearBackground();
     Q_INVOKABLE void resetAppearance();

@@ -85,7 +85,13 @@ var dict = {
         "background_error": "Не удалось загрузить изображение",
         "background_opacity": "Прозрачность фона",
         "background_dim": "Затемнение фона",
-        "image_files": "Изображения"
+        "image_files": "Изображения",
+        "teacher_search": "Поиск преподавателей",
+        "teacher_placeholder": "Введите ФИО преподавателя",
+        "loading_teachers": "Загрузка списка преподавателей...",
+        "teachers_error_desc": "Не удалось загрузить список преподавателей. Проверьте интернет и повторите попытку.",
+        "no_teachers_found": "Преподаватели не найдены",
+        "advanced_settings": "Доп настройки"
     },
     "en": {
         "title": "BSTU Schedule",
@@ -171,7 +177,13 @@ var dict = {
         "background_error": "Failed to load image",
         "background_opacity": "Background opacity",
         "background_dim": "Background dimming",
-        "image_files": "Images"
+        "image_files": "Images",
+        "teacher_search": "Teacher Search",
+        "teacher_placeholder": "Enter teacher name",
+        "loading_teachers": "Loading teachers...",
+        "teachers_error_desc": "Failed to load teacher list. Check your internet connection and try again.",
+        "no_teachers_found": "No teachers found",
+        "advanced_settings": "Advanced settings"
     },
     "fr": {
         "title": "Emploi du temps BSTU",
@@ -257,7 +269,13 @@ var dict = {
         "background_error": "Impossible de charger l'image",
         "background_opacity": "Opacité du fond",
         "background_dim": "Assombrissement",
-        "image_files": "Images"
+        "image_files": "Images",
+        "teacher_search": "Recherche d'enseignants",
+        "teacher_placeholder": "Nom de l'enseignant",
+        "loading_teachers": "Chargement des enseignants...",
+        "teachers_error_desc": "Impossible de charger la liste des enseignants. Vérifiez votre connexion.",
+        "no_teachers_found": "Aucun enseignant trouvé",
+        "advanced_settings": "Paramètres avancés"
     },
     "de": {
         "title": "BSTU Stundenplan",
@@ -343,7 +361,13 @@ var dict = {
         "background_error": "Bild konnte nicht geladen werden",
         "background_opacity": "Hintergrund-Deckkraft",
         "background_dim": "Abdunkelung",
-        "image_files": "Bilder"
+        "image_files": "Bilder",
+        "teacher_search": "Dozentensuche",
+        "teacher_placeholder": "Name des Dozenten eingeben",
+        "loading_teachers": "Dozenten werden geladen...",
+        "teachers_error_desc": "Dozentenliste konnte nicht geladen werden. Bitte Internetverbindung prüfen.",
+        "no_teachers_found": "Keine Dozenten gefunden",
+        "advanced_settings": "Erweiterte Einstellungen"
     }
 };
 

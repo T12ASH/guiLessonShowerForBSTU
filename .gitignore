@@ -21,6 +21,7 @@ Schedule.txt
 myInfo.txt
 groups.txt
 periods.txt
+teachers.txt
 
 *.zip
 *.tar*
@@ -29,3 +30,8 @@ periods.txt
 
 *.jks
 *.keystore
+
+kotlin_src/.gradle/
+kotlin_src/gradle/
+kotlin_src/gradlew
+kotlin_src/gradlew.bat
