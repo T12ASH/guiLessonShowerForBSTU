@@ -46,6 +46,7 @@ class ScheduleManager : public QObject
     Q_PROPERTY(QString consoleOutput READ consoleOutput NOTIFY consoleOutputChanged)
     Q_PROPERTY(QVariantList scheduleDays READ scheduleDays NOTIFY scheduleChanged)
     Q_PROPERTY(QStringList availableGroups READ availableGroups NOTIFY availableGroupsChanged)
+    Q_PROPERTY(QStringList customGroups READ customGroups NOTIFY customGroupsChanged)
     Q_PROPERTY(QVariantList availablePeriods READ availablePeriods NOTIFY availablePeriodsChanged)
     Q_PROPERTY(bool hasSchedule READ hasSchedule NOTIFY scheduleChanged)
     Q_PROPERTY(bool isSessionMode READ isSessionMode NOTIFY isSessionModeChanged)
@@ -82,6 +83,7 @@ public:
     QString consoleOutput() const { return m_consoleOutput; }
     QVariantList scheduleDays() const { return m_scheduleDays; }
     QStringList availableGroups() const { return m_availableGroups; }
+    QStringList customGroups() const { return m_customGroups; }
     QVariantList availablePeriods() const { return m_availablePeriods; }
     bool hasSchedule() const { return !m_allLessons.isEmpty(); }
     bool isSessionMode() const;
@@ -111,6 +113,8 @@ public:
 
 public slots:
     void setGroup(const QString &group);
+    void addCustomGroup(const QString &groupName);
+    void removeCustomGroup(const QString &groupName);
     void setPeriod(const QString &period);
     void setWeekParity(const QString &parity);
     void setLanguage(const QString &lang);
@@ -145,6 +149,7 @@ signals:
     void scheduleChanged();
     void isSessionModeChanged();
     void availableGroupsChanged();
+    void customGroupsChanged();
     void availablePeriodsChanged();
     void customIconUrlChanged();
     void uiScalePercentChanged();
@@ -171,6 +176,8 @@ private:
     void loadCachedMeta();
     void saveCachedPeriods();
     void saveCachedGroups();
+    void loadCustomGroups();
+    void saveCustomGroups();
     void loadCachedTeachers();
     void saveCachedTeachers();
     void rebuildPeriodsVariantList();
@@ -208,6 +215,7 @@ private:
     bool m_lastSessionMode = false;
     QVariantList m_scheduleDays;
     QStringList m_availableGroups;
+    QStringList m_customGroups;
     QMap<QString, QString> m_groupToForm;
     QList<PeriodOption> m_periodOptions;
     QVariantList m_availablePeriods;

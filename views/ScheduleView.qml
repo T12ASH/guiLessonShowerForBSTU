@@ -236,7 +236,7 @@ ColumnLayout {
                 }
 
                 Rectangle {
-                    visible: sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday
+                    visible: Boolean(sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday)
                     Layout.preferredHeight: 20
                     Layout.preferredWidth: todayBadgeText.contentWidth + 12
                     radius: 10
@@ -281,7 +281,7 @@ ColumnLayout {
                     lessonData: modelData
                     uiScale: control.uiScale
                     isCompact: control.isCompact
-                    isViewingToday: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.isToday : false
+                    isViewingToday: Boolean(sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday)
                     currentTime: control.currentTime
                 }
             }

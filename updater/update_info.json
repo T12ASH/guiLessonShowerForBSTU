@@ -1,14 +1,14 @@
 {
-  "version": "v1.2.0",
-  "release_page": "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/tag/v1.2.0",
-  "changelog": "v1.1.4 ---> v1.2.0\n  - Добавлено расписание преподов в настройках\n  - Добавлены настройи для кастомизации: цвет, обои, скейл\n  - Улучшен интерфейс\n  - Google Protect перестал помечать приложение опасным!",
-  "type": "release",
+  "version": "v1.2.1",
+  "release_page": "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/tag/v1.2.1",
+  "changelog": "v1.2.0 ---> v1.2.1\n  - Исправлен баг с крашем при выходе из гастроек\n - Исправлен баг с добавлением групп\n - Исправлен интефейс: кнопки 'нечет/чет' теперь равного размера",
+  "type": "releaset",
   "platforms": {
         "android": {
             "filetype": ".apk",
-            "sha256": "6b631cc3a01e9bae02eadd7b1ea6fda1f6da6257980514e5d4c3b6048f8a5a00",
+            "sha256": "2ae2e104a345e10f934767f22942d520203bb7116b401e338e8a9c55173993b5",
             "mirrors": [
-                "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/download/v1.2.0/appBSTUcurriculum.apk"
+                "https://github.com/T12ASH/guiLessonShowerForBSTU/releases/download/v1.2.1/appBSTUcurriculum.apk"
             ]
         }
   }

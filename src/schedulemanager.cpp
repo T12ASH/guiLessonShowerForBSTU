@@ -186,28 +186,33 @@ ScheduleManager::ScheduleManager(QObject *parent)
 ScheduleManager::~ScheduleManager()
 {
     if (m_currentReply) {
-        m_currentReply->abort();
-        m_currentReply->deleteLater();
+        QNetworkReply *reply = m_currentReply;
         m_currentReply = nullptr;
+        reply->disconnect(this);
+        reply->abort();
+        reply->deleteLater();
     }
     if (m_metaReply) {
-        m_metaReply->abort();
-        m_metaReply->deleteLater();
+        QNetworkReply *reply = m_metaReply;
         m_metaReply = nullptr;
+        reply->disconnect(this);
+        reply->abort();
+        reply->deleteLater();
     }
     abortGroupReplies();
 }
 
 void ScheduleManager::abortGroupReplies()
 {
-    for (QNetworkReply *reply : m_groupReplies) {
+    const QList<QNetworkReply*> replies = m_groupReplies;
+    m_groupReplies.clear();
+    for (QNetworkReply *reply : replies) {
         if (reply) {
             reply->disconnect(this);
             reply->abort();
             reply->deleteLater();
         }
     }
-    m_groupReplies.clear();
 }
 
 void ScheduleManager::findBaseDirectory()
@@ -320,6 +325,12 @@ void ScheduleManager::loadCachedMeta()
         gFile.close();
     }
 
+    loadCustomGroups();
+    for (int i = m_customGroups.size() - 1; i >= 0; --i) {
+        if (!m_availableGroups.contains(m_customGroups[i])) {
+            m_availableGroups.prepend(m_customGroups[i]);
+        }
+    }
     emit availableGroupsChanged();
 }
 
@@ -346,6 +357,82 @@ void ScheduleManager::saveCachedGroups()
             out << g << "|" << detectFormForGroup(g) << "\n";
         }
         gFile.close();
+    }
+}
+
+void ScheduleManager::loadCustomGroups()
+{
+    m_customGroups.clear();
+    QString path = QDir(m_baseDir).filePath("custom_groups.txt");
+    QFile f(path);
+    if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&f);
+        while (!in.atEnd()) {
+            QString g = in.readLine().trimmed();
+            if (!g.isEmpty() && !m_customGroups.contains(g)) {
+                m_customGroups.append(g);
+            }
+        }
+        f.close();
+    }
+    emit customGroupsChanged();
+}
+
+void ScheduleManager::saveCustomGroups()
+{
+    QString path = QDir(m_baseDir).filePath("custom_groups.txt");
+    QFile f(path);
+    if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream out(&f);
+        for (const QString &g : m_customGroups) {
+            out << g << "\n";
+        }
+        f.close();
+    }
+}
+
+void ScheduleManager::addCustomGroup(const QString &groupName)
+{
+    QString clean = groupName.trimmed();
+    if (clean.isEmpty()) return;
+
+    bool changedCustom = false;
+    bool changedAvailable = false;
+
+    if (!m_availableGroups.contains(clean)) {
+        m_availableGroups.prepend(clean);
+        changedAvailable = true;
+        if (!m_customGroups.contains(clean)) {
+            m_customGroups.prepend(clean);
+            changedCustom = true;
+        }
+    }
+
+    if (changedCustom) {
+        saveCustomGroups();
+        emit customGroupsChanged();
+    }
+    if (changedAvailable) {
+        saveCachedGroups();
+        emit availableGroupsChanged();
+    }
+}
+
+void ScheduleManager::removeCustomGroup(const QString &groupName)
+{
+    QString clean = groupName.trimmed();
+    if (clean.isEmpty()) return;
+
+    bool changedCustom = m_customGroups.removeAll(clean) > 0;
+    bool changedAvailable = m_availableGroups.removeAll(clean) > 0;
+
+    if (changedCustom) {
+        saveCustomGroups();
+        emit customGroupsChanged();
+    }
+    if (changedAvailable) {
+        saveCachedGroups();
+        emit availableGroupsChanged();
     }
 }
 
@@ -435,8 +522,7 @@ void ScheduleManager::loadInfo()
     file.close();
 
     if (!m_group.isEmpty() && !m_availableGroups.contains(m_group)) {
-        m_availableGroups.prepend(m_group);
-        emit availableGroupsChanged();
+        addCustomGroup(m_group);
     }
 
     emit groupChanged();
@@ -477,8 +563,7 @@ void ScheduleManager::setGroup(const QString &group)
     if (m_group != clean) {
         m_group = clean;
         if (!clean.isEmpty() && !m_availableGroups.contains(clean)) {
-            m_availableGroups.prepend(clean);
-            emit availableGroupsChanged();
+            addCustomGroup(clean);
         }
         emit groupChanged();
         saveInfo();
@@ -758,8 +843,25 @@ void ScheduleManager::fetchGroupsForPeriod(const QString &periodCode)
 
             if (m_groupReplies.isEmpty()) {
                 if (!m_pendingFetchedGroups.isEmpty()) {
-                    if (!m_group.isEmpty() && !m_pendingFetchedGroups.contains(m_group)) {
-                        m_pendingFetchedGroups.prepend(m_group);
+                    bool customChanged = false;
+                    for (int i = m_customGroups.size() - 1; i >= 0; --i) {
+                        if (m_pendingFetchedGroups.contains(m_customGroups[i])) {
+                            m_customGroups.removeAt(i);
+                            customChanged = true;
+                        }
+                    }
+                    if (!m_group.isEmpty() && !m_pendingFetchedGroups.contains(m_group) && !m_customGroups.contains(m_group)) {
+                        m_customGroups.prepend(m_group);
+                        customChanged = true;
+                    }
+                    if (customChanged) {
+                        saveCustomGroups();
+                        emit customGroupsChanged();
+                    }
+                    for (int i = m_customGroups.size() - 1; i >= 0; --i) {
+                        if (!m_pendingFetchedGroups.contains(m_customGroups[i])) {
+                            m_pendingFetchedGroups.prepend(m_customGroups[i]);
+                        }
                     }
                     m_availableGroups = m_pendingFetchedGroups;
                     m_hasMetaError = false;

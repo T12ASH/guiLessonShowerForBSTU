@@ -6,6 +6,7 @@ Popup {
     id: control
     parent: Overlay.overlay
     modal: true
+    focus: true
     dim: true
     x: parent ? (parent.width - width * zoom) / 2 : 0
     y: parent ? (parent.height - height * zoom) / 2 : 0
@@ -83,6 +84,12 @@ Popup {
     }
 
     contentItem: ColumnLayout {
+        Keys.onReleased: function(event) {
+            if ((event.key === Qt.Key_Back || event.key === Qt.Key_Escape) && control.showingSchedule) {
+                control.showingSchedule = false
+                event.accepted = true
+            }
+        }
         spacing: 10
 
         // Header
@@ -479,6 +486,8 @@ Popup {
                     Button {
                         id: parityBtn
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        Layout.minimumWidth: 0
                         Layout.preferredHeight: 32
                         padding: 0
                         readonly property bool active: scheduleManager.teacherWeekParity === modelData.val

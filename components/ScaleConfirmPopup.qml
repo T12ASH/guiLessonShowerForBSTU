@@ -6,6 +6,7 @@ Popup {
     id: control
     parent: Overlay.overlay
     modal: true
+    focus: true
     dim: false
     x: parent ? (parent.width - width) / 2 : 0
     y: parent ? parent.height - height - 24 : 0

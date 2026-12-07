@@ -22,6 +22,7 @@ myInfo.txt
 groups.txt
 periods.txt
 teachers.txt
+custom_groups.txt
 
 *.zip
 *.tar*
@@ -32,6 +33,4 @@ teachers.txt
 *.keystore
 
 kotlin_src/.gradle/
-kotlin_src/gradle/
-kotlin_src/gradlew
-kotlin_src/gradlew.bat
+kotlin_src/build/

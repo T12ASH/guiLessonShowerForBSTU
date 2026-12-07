@@ -53,8 +53,9 @@ Rectangle {
                     checked: scheduleManager.weekParity === "не чет"
                     ButtonGroup.group: parityGroup
                     Layout.fillWidth: control.isCompact
+                    Layout.minimumWidth: 0
                     Layout.preferredHeight: Math.round(34 * control.uiScale)
-                    Layout.preferredWidth: Math.round(70 * control.uiScale)
+                    Layout.preferredWidth: control.isCompact ? 0 : Math.round(70 * control.uiScale)
                     padding: 0
                     leftPadding: 0
                     rightPadding: 0
@@ -97,8 +98,9 @@ Rectangle {
                     checked: scheduleManager.weekParity === "чет"
                     ButtonGroup.group: parityGroup
                     Layout.fillWidth: control.isCompact
+                    Layout.minimumWidth: 0
                     Layout.preferredHeight: Math.round(34 * control.uiScale)
-                    Layout.preferredWidth: Math.round(58 * control.uiScale)
+                    Layout.preferredWidth: control.isCompact ? 0 : Math.round(70 * control.uiScale)
                     padding: 0
                     leftPadding: 0
                     rightPadding: 0
