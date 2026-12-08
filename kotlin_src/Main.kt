@@ -1,7 +1,11 @@
 
 fun main() {
-    val ff = WeekType()
-    val les = Lesson("09:45 - 11:20","Физическая культура и спорт. Общая физическая подготовка","Практические занятия","Четверг","Карева Г. В. Подсвиров М. А.", "all", "Спортивный зал")
-    println(ff.allTimeOfSubject(les))
+   AppDatabase.init()
 
+   SubjectRepository.addSubject("ООП")
+   SubjectRepository.addSubject("Вычислительная математика")
+   println(SubjectRepository.getSubjects())
+   StudentRepository.addStudent("Егор", "КостенкоПИдорас")
+   StudentRepository.addStudent("Иван", "Иванов")
+   println(StudentRepository.getStudents())
 }

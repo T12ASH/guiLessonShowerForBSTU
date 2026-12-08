@@ -2,6 +2,11 @@ import java.time.*
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
+
+
+
+
+
 data class LessonWithDate(
     val lesson: Lesson,
     val date: LocalDate,
@@ -42,12 +47,17 @@ class WeekType{
         }
     }
 
+    // генератор дат по названию предмета
     fun allTimeOfSubject(lessons: List<Lesson>, name: String): List<LessonWithDate>{
         val dates = mutableListOf<LessonWithDate>()
         val pary = lessons.filter{it.nameOfLesson == name}
         println(pary)
         val start = firstSemestrStart
-        val end = LocalDate.of(2027,1,1)
+        val end = when(whatSemestrIsThis()){
+            1 -> LocalDate.of(LocalDate.now().year,9,1)
+            2-> LocalDate.of(LocalDate.now().year,2,1)
+            else -> LocalDate.of(LocalDate.now().year,9,1)
+        }
         var current = start
 
         while(!current.isAfter(end)){
@@ -78,7 +88,12 @@ class WeekType{
 
     return dates
     }
-
-
-
+    // получаем название всех прдеметов из группы
+    fun getAllGroupeSubjectsFromList(lst: List<Lesson>): List<String> {
+        val subjects = mutableListOf<String>()
+        lst.forEach { les -> subjects.add(les.nameOfLesson) }
+        println(subjects)
+        val fsdg = subjects.distinct()
+        return fsdg
+    }
 }
