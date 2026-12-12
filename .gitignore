@@ -34,3 +34,5 @@ custom_groups.txt
 
 kotlin_src/.gradle/
 kotlin_src/build/
+cache
+

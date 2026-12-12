@@ -362,13 +362,11 @@ Rectangle {
                 rightInset: 0
                 topInset: 0
                 bottomInset: 0
-                enabled: !scheduleManager.isRefreshing
-
                 contentItem: Item {
                     Text {
                         elide: Text.ElideRight
                         anchors.fill: parent
-                        text: scheduleManager.isRefreshing ? i18n.t("loading") : i18n.t("download_schedule")
+                        text: i18n.t("download_schedule")
                         font.bold: true
                         font.pixelSize: Math.round(15 * control.uiScale)
                         color: Theme.onAccent

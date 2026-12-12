@@ -682,13 +682,11 @@ Popup {
                     rightInset: 0
                     topInset: 0
                     bottomInset: 0
-                    enabled: !scheduleManager.isRefreshing
-
                     contentItem: Item {
                         Text {
                             elide: Text.ElideRight
                             anchors.fill: parent
-                            text: scheduleManager.isRefreshing ? i18n.t("loading") : i18n.t("save")
+                            text: i18n.t("save")
                             font.bold: true
                             font.pixelSize: Math.round(14 * control.uiScale)
                             color: Theme.onAccent

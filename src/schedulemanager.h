@@ -8,6 +8,7 @@
 #include <QMap>
 #include <QList>
 #include <QDate>
+#include <QDateTime>
 #include <QtQml/qqmlregistration.h>
 
 class QNetworkAccessManager;
@@ -181,11 +182,16 @@ private:
     void loadCachedTeachers();
     void saveCachedTeachers();
     void rebuildPeriodsVariantList();
-    void loadScheduleFromFile();
-    void saveScheduleToFile(const QString &content);
+    QString groupScheduleCachePath(const QString &group, const QString &period) const;
+    QString teacherScheduleCachePath(const QString &teacherName, const QString &period) const;
+    void loadScheduleFromFile(bool allowLegacyFallback = false);
+    void saveScheduleToFile(const QString &content, const QString &group, const QString &period);
+    QList<LessonInfo> parseTeacherScheduleJson(const QByteArray &jsonBytes, bool sessionMode) const;
+    bool loadTeacherScheduleFromCache(const QString &teacherName, const QString &period, QList<LessonInfo> *outLessons, QDateTime *outModified = nullptr) const;
+    void saveTeacherScheduleToCache(const QString &teacherName, const QString &period, const QByteArray &jsonBytes) const;
     QList<LessonInfo> parseScheduleHtml(const QString &html, bool sessionMode) const;
     QVariantList buildScheduleDays(const QList<LessonInfo> &lessons, const QString &parity, bool sessionMode) const;
-    void parseHtmlAndPopulate(const QString &html);
+    void parseHtmlAndPopulate(const QString &html, const QString &targetGroup, const QString &targetPeriod);
     void filterLessons();
     void filterTeacherLessons();
     bool matchesParity(const QString &lessonWeekType, const QString &currentParity) const;
@@ -234,6 +240,8 @@ private:
     QNetworkAccessManager *m_netManager;
     QNetworkReply *m_currentReply;
     QNetworkReply *m_metaReply;
+    QString m_refreshGroup;
+    QString m_refreshPeriod;
     QList<QNetworkReply*> m_groupReplies;
     QStringList m_pendingFetchedGroups;
     quint64 m_teachersRequestId = 0;
