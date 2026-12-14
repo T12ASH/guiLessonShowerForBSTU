@@ -128,6 +128,7 @@ qt_add_qml_module(appBSTUcurriculum
         components/GroupPickerPopup.qml
         components/PeriodPickerPopup.qml
         components/TeacherSearchPopup.qml
+        components/UsefulLinksPopup.qml
         components/SettingsDialog.qml
         components/AdvancedSettingsDialog.qml
         components/UpdateDialog.qml
@@ -158,6 +159,8 @@ qt_add_qml_module(appBSTUcurriculum
         icons/codeberg.svg
         icons/switchLang.svg
         icons/updater.svg
+        icons/dark.svg
+        icons/light.svg
         updater/update_info.json
     SOURCES
         src/schedulemanager.h

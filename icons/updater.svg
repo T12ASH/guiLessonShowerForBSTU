@@ -26,7 +26,7 @@
   </defs>
 
   <!-- Refresh symbol. The mask creates a transparent cutout beneath the warning. -->
-  <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12"
+  <g fill="#7B7E8B" stroke="#7B7E8B" stroke-width="12"
      stroke-linejoin="round" stroke-linecap="round"
      mask="url(#warning-clearance)">
     <path d="M28 31

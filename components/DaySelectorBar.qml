@@ -215,7 +215,7 @@ Rectangle {
                             return i18n.t("school_day")
                         }
                         font.pixelSize: Math.round(10 * control.uiScale)
-                        color: control.isViewingToday ? "#4ade80" : (control.currentDayIndex === 6 || !control.currentDayData || control.currentDayData.lessons.length === 0 ? Theme.textTertiary : Theme.textSecondary)
+                        color: control.isViewingToday ? (Theme.isLight ? "#15803d" : "#4ade80") : (control.currentDayIndex === 6 || !control.currentDayData || control.currentDayData.lessons.length === 0 ? Theme.textTertiary : Theme.textSecondary)
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                         elide: Text.ElideRight

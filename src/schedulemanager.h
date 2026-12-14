@@ -60,6 +60,7 @@ class ScheduleManager : public QObject
 
     // Teacher search & schedule properties (ported from kotlin_src)
     Q_PROPERTY(QStringList availableTeachers READ availableTeachers NOTIFY availableTeachersChanged)
+    Q_PROPERTY(QStringList customTeachers READ customTeachers NOTIFY customTeachersChanged)
     Q_PROPERTY(bool isLoadingTeachers READ isLoadingTeachers NOTIFY isLoadingTeachersChanged)
     Q_PROPERTY(bool hasTeachersError READ hasTeachersError NOTIFY hasTeachersErrorChanged)
     Q_PROPERTY(QString selectedTeacher READ selectedTeacher NOTIFY selectedTeacherChanged)
@@ -68,6 +69,11 @@ class ScheduleManager : public QObject
     Q_PROPERTY(QVariantList teacherScheduleDays READ teacherScheduleDays NOTIFY teacherScheduleChanged)
     Q_PROPERTY(QString teacherWeekParity READ teacherWeekParity WRITE setTeacherWeekParity NOTIFY teacherWeekParityChanged)
     Q_PROPERTY(bool isTeacherSessionMode READ isTeacherSessionMode NOTIFY teacherScheduleChanged)
+
+    // Useful links fetched from remote useful_links.txt
+    Q_PROPERTY(QVariantList usefulLinks READ usefulLinks NOTIFY usefulLinksChanged)
+    Q_PROPERTY(bool isLoadingUsefulLinks READ isLoadingUsefulLinks NOTIFY isLoadingUsefulLinksChanged)
+    Q_PROPERTY(bool hasUsefulLinksError READ hasUsefulLinksError NOTIFY hasUsefulLinksErrorChanged)
 
 public:
     explicit ScheduleManager(QObject *parent = nullptr);
@@ -103,6 +109,7 @@ public:
     }
 
     QStringList availableTeachers() const { return m_availableTeachers; }
+    QStringList customTeachers() const { return m_customTeachers; }
     bool isLoadingTeachers() const { return m_isLoadingTeachers; }
     bool hasTeachersError() const { return m_hasTeachersError; }
     QString selectedTeacher() const { return m_selectedTeacher; }
@@ -111,6 +118,9 @@ public:
     QVariantList teacherScheduleDays() const { return m_teacherScheduleDays; }
     QString teacherWeekParity() const { return m_teacherWeekParity; }
     bool isTeacherSessionMode() const;
+    QVariantList usefulLinks() const { return m_usefulLinks; }
+    bool isLoadingUsefulLinks() const { return m_isLoadingUsefulLinks; }
+    bool hasUsefulLinksError() const { return m_hasUsefulLinksError; }
 
 public slots:
     void setGroup(const QString &group);
@@ -124,8 +134,11 @@ public slots:
     void fetchGroupsForPeriod(const QString &periodCode);
     void fetchTeachersForPeriod(const QString &periodCode = QString());
     void fetchTeacherSchedule(const QString &teacherName, const QString &periodCode = QString());
+    void addCustomTeacher(const QString &teacherName);
+    void removeCustomTeacher(const QString &teacherName);
     void setTeacherWeekParity(const QString &parity);
     void clearTeacherSchedule();
+    void fetchUsefulLinks();
     QString calculateCurrentWeekParity() const;
     QString periodLabel(const QString &periodValue) const;
     QString detectFormForGroup(const QString &groupName) const;
@@ -157,6 +170,7 @@ signals:
     void previewSecondsLeftChanged();
 
     void availableTeachersChanged();
+    void customTeachersChanged();
     void isLoadingTeachersChanged();
     void hasTeachersErrorChanged();
     void selectedTeacherChanged();
@@ -164,6 +178,9 @@ signals:
     void teacherStatusMessageChanged();
     void teacherScheduleChanged();
     void teacherWeekParityChanged();
+    void usefulLinksChanged();
+    void isLoadingUsefulLinksChanged();
+    void hasUsefulLinksErrorChanged();
 
 private slots:
     void onReplyFinished();
@@ -181,6 +198,14 @@ private:
     void saveCustomGroups();
     void loadCachedTeachers();
     void saveCachedTeachers();
+    void loadCustomTeachers();
+    void saveCustomTeachers();
+    void deleteGroupCache(const QString &groupName) const;
+    void deleteTeacherCache(const QString &teacherName) const;
+    void loadCachedUsefulLinks();
+    void saveCachedUsefulLinks(const QString &rawText) const;
+    QVariantList parseUsefulLinks(const QString &rawText) const;
+    void fetchUsefulLinksFromMirror(int mirrorIndex, quint64 reqId);
     void rebuildPeriodsVariantList();
     QString groupScheduleCachePath(const QString &group, const QString &period) const;
     QString teacherScheduleCachePath(const QString &teacherName, const QString &period) const;
@@ -227,6 +252,7 @@ private:
     QVariantList m_availablePeriods;
 
     QStringList m_availableTeachers;
+    QStringList m_customTeachers;
     bool m_isLoadingTeachers = false;
     bool m_hasTeachersError = false;
     QString m_selectedTeacher;
@@ -246,6 +272,11 @@ private:
     QStringList m_pendingFetchedGroups;
     quint64 m_teachersRequestId = 0;
     quint64 m_teacherScheduleRequestId = 0;
+    QVariantList m_usefulLinks;
+    bool m_isLoadingUsefulLinks = false;
+    bool m_hasUsefulLinksError = false;
+    quint64 m_usefulLinksRequestId = 0;
+    QNetworkReply *m_usefulLinksReply = nullptr;
 };
 
 #endif // SCHEDULEMANAGER_H

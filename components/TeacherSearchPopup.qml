@@ -290,7 +290,13 @@ Popup {
                     color: customTeacherBtn.pressed ? Theme.accentPressed : Theme.accent
                     radius: 8
                 }
-                onClicked: control.openTeacherSchedule(control.teacherSearchQuery.trim())
+                onClicked: {
+                    var name = control.teacherSearchQuery.trim()
+                    if (name !== "") {
+                        scheduleManager.addCustomTeacher(name)
+                        control.openTeacherSchedule(name)
+                    }
+                }
             }
 
             ColumnLayout {
@@ -397,63 +403,91 @@ Popup {
                     policy: ScrollBar.AsNeeded
                 }
 
-                delegate: Button {
-                    id: teacherItemBtn
+                delegate: Rectangle {
+                    id: teacherItemRow
                     width: teacherListView.width
                     height: 42
-                    padding: 0
-                    leftPadding: 0
-                    rightPadding: 0
-                    topPadding: 0
-                    bottomPadding: 0
-                    horizontalPadding: 0
-                    verticalPadding: 0
-                    leftInset: 0
-                    rightInset: 0
-                    topInset: 0
-                    bottomInset: 0
-
+                    radius: 8
                     readonly property bool isSelected: modelData === scheduleManager.selectedTeacher
+                    readonly property bool isCustom: scheduleManager.customTeachers.indexOf(modelData) !== -1
+                    color: isSelected
+                           ? Theme.accent
+                           : (teacherRowMouseArea.pressed ? Theme.surfaceRaised : Theme.inputColor)
+                    border.color: isSelected ? Theme.accent : Theme.surfaceRaised
 
-                    contentItem: Item {
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 8
+                    MouseArea {
+                        id: teacherRowMouseArea
+                        anchors.fill: parent
+                        onClicked: control.openTeacherSchedule(modelData)
+                    }
 
-                            Text {
-                                text: modelData
-                                color: teacherItemBtn.isSelected ? Theme.onAccent : Theme.textBody
-                                font.bold: teacherItemBtn.isSelected
-                                font.pixelSize: Math.round(13 * control.uiScale)
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 0
-                                Layout.minimumWidth: 0
-                                elide: Text.ElideRight
-                                verticalAlignment: Text.AlignVCenter
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 8
+                        spacing: 8
+
+                        Text {
+                            text: modelData
+                            color: teacherItemRow.isSelected ? Theme.onAccent : Theme.textBody
+                            font.bold: teacherItemRow.isSelected
+                            font.pixelSize: Math.round(13 * control.uiScale)
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 0
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        Button {
+                            id: removeCustomTeacherBtn
+                            visible: teacherItemRow.isCustom
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
+                            padding: 0
+                            leftPadding: 0
+                            rightPadding: 0
+                            topPadding: 0
+                            bottomPadding: 0
+                            horizontalPadding: 0
+                            verticalPadding: 0
+                            leftInset: 0
+                            rightInset: 0
+                            topInset: 0
+                            bottomInset: 0
+                            Layout.alignment: Qt.AlignVCenter
+
+                            contentItem: Item {
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 11
+                                    height: 11
+                                    source: "../icons/close.svg"
+                                    fillMode: Image.PreserveAspectFit
+                                    mipmap: true
+                                }
                             }
 
-                            Image {
-                                Layout.preferredWidth: 12
-                                Layout.preferredHeight: 12
-                                source: "../icons/chevron_right.svg"
-                                fillMode: Image.PreserveAspectFit
-                                mipmap: true
-                                opacity: 0.7
+                            background: Rectangle {
+                                color: removeCustomTeacherBtn.pressed
+                                       ? (teacherItemRow.isSelected ? "#33000000" : Theme.borderStrong)
+                                       : (teacherItemRow.isSelected ? "#22000000" : Theme.surfaceRaised)
+                                radius: 14
                             }
+
+                            onClicked: scheduleManager.removeCustomTeacher(modelData)
+                        }
+
+                        Image {
+                            Layout.preferredWidth: 12
+                            Layout.preferredHeight: 12
+                            Layout.rightMargin: 4
+                            source: "../icons/chevron_right.svg"
+                            fillMode: Image.PreserveAspectFit
+                            mipmap: true
+                            opacity: 0.7
                         }
                     }
-
-                    background: Rectangle {
-                        color: teacherItemBtn.isSelected
-                               ? Theme.accent
-                               : (teacherItemBtn.pressed ? Theme.surfaceRaised : Theme.inputColor)
-                        radius: 8
-                        border.color: teacherItemBtn.isSelected ? Theme.accent : Theme.surfaceRaised
-                    }
-
-                    onClicked: control.openTeacherSchedule(modelData)
                 }
             }
         }

@@ -193,7 +193,14 @@ ApplicationWindow {
         onRequestGroupPicker: groupPickerPopup.open()
         onRequestPeriodPicker: periodPickerPopup.open()
         onRequestTeacherSearch: teacherSearchPopup.open()
+        onRequestUsefulLinks: usefulLinksPopup.open()
         onRequestAdvancedSettings: advancedSettingsDialog.open()
+    }
+
+    UsefulLinksPopup {
+        id: usefulLinksPopup
+        z: 15
+        uiScale: root.uiScale
     }
 
     AdvancedSettingsDialog {

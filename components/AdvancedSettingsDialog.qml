@@ -280,6 +280,103 @@ Popup {
                     }
                 }
 
+                // Theme mode (Dark / Light)
+                Rectangle {
+                    Layout.fillWidth: true
+                    radius: 8
+                    color: Theme.inputColor
+                    border.color: Theme.border
+                    border.width: 1
+                    implicitHeight: themeModeCol.implicitHeight + 20
+                    Layout.preferredHeight: themeModeCol.implicitHeight + 20
+
+                    ColumnLayout {
+                        id: themeModeCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 8
+
+                        Text {
+                            text: i18n.t("theme_mode")
+                            font.pixelSize: Math.round(12 * control.uiScale)
+                            color: Theme.textSecondary
+                            Layout.fillWidth: true
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Button {
+                                id: darkThemeBtn
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 0
+                                Layout.minimumWidth: 0
+                                Layout.preferredHeight: 38
+                                padding: 0
+                                readonly property bool active: !Theme.isLight
+
+                                contentItem: Item {
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: Math.round(20 * control.uiScale)
+                                        height: Math.round(20 * control.uiScale)
+                                        source: "../icons/dark.svg"
+                                        fillMode: Image.PreserveAspectFit
+                                        mipmap: true
+                                    }
+                                }
+
+                                background: Rectangle {
+                                    color: darkThemeBtn.active
+                                           ? Theme.accentSoft
+                                           : (darkThemeBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised)
+                                    radius: 8
+                                    border.color: darkThemeBtn.active ? Theme.accent : Theme.border
+                                    border.width: darkThemeBtn.active ? 2 : 1
+                                }
+
+                                onClicked: Theme.setThemeMode("dark")
+                            }
+
+                            Button {
+                                id: lightThemeBtn
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 0
+                                Layout.minimumWidth: 0
+                                Layout.preferredHeight: 38
+                                padding: 0
+                                readonly property bool active: Theme.isLight
+
+                                contentItem: Item {
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: Math.round(20 * control.uiScale)
+                                        height: Math.round(20 * control.uiScale)
+                                        source: "../icons/light.svg"
+                                        fillMode: Image.PreserveAspectFit
+                                        mipmap: true
+                                    }
+                                }
+
+                                background: Rectangle {
+                                    color: lightThemeBtn.active
+                                           ? Theme.accentSoft
+                                           : (lightThemeBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised)
+                                    radius: 8
+                                    border.color: lightThemeBtn.active ? Theme.accent : Theme.border
+                                    border.width: lightThemeBtn.active ? 2 : 1
+                                }
+
+                                onClicked: Theme.setThemeMode("light")
+                            }
+                        }
+                    }
+                }
+
                 Rectangle {
                     Layout.fillWidth: true
                     radius: 8

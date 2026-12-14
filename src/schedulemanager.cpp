@@ -174,7 +174,9 @@ ScheduleManager::ScheduleManager(QObject *parent)
     checkCustomIcon();
     loadCachedMeta();
     loadCachedTeachers();
+    loadCachedUsefulLinks();
     loadInfo();
+    if (!m_group.isEmpty()) addCustomGroup(m_group);
     loadScheduleFromFile(true);
 
     if (!m_group.isEmpty() && !m_period.isEmpty()) {
@@ -196,6 +198,13 @@ ScheduleManager::~ScheduleManager()
     if (m_metaReply) {
         QNetworkReply *reply = m_metaReply;
         m_metaReply = nullptr;
+        reply->disconnect(this);
+        reply->abort();
+        reply->deleteLater();
+    }
+    if (m_usefulLinksReply) {
+        QNetworkReply *reply = m_usefulLinksReply;
+        m_usefulLinksReply = nullptr;
         reply->disconnect(this);
         reply->abort();
         reply->deleteLater();
@@ -328,8 +337,10 @@ void ScheduleManager::loadCachedMeta()
 
     loadCustomGroups();
     for (int i = m_customGroups.size() - 1; i >= 0; --i) {
-        if (!m_availableGroups.contains(m_customGroups[i])) {
-            m_availableGroups.prepend(m_customGroups[i]);
+        const QString &cg = m_customGroups[i];
+        m_availableGroups.removeAll(cg);
+        if (!cg.isEmpty()) {
+            m_availableGroups.prepend(cg);
         }
     }
     emit availableGroupsChanged();
@@ -400,13 +411,18 @@ void ScheduleManager::addCustomGroup(const QString &groupName)
     bool changedCustom = false;
     bool changedAvailable = false;
 
-    if (!m_availableGroups.contains(clean)) {
+    if (!m_customGroups.contains(clean)) {
+        m_customGroups.prepend(clean);
+        changedCustom = true;
+    }
+
+    int existingIdx = m_availableGroups.indexOf(clean);
+    if (existingIdx == -1) {
         m_availableGroups.prepend(clean);
         changedAvailable = true;
-        if (!m_customGroups.contains(clean)) {
-            m_customGroups.prepend(clean);
-            changedCustom = true;
-        }
+    } else if (existingIdx > 0) {
+        m_availableGroups.move(existingIdx, 0);
+        changedAvailable = true;
     }
 
     if (changedCustom) {
@@ -416,6 +432,41 @@ void ScheduleManager::addCustomGroup(const QString &groupName)
     if (changedAvailable) {
         saveCachedGroups();
         emit availableGroupsChanged();
+    }
+}
+
+void ScheduleManager::deleteGroupCache(const QString &groupName) const
+{
+    const QString clean = groupName.trimmed();
+    if (clean.isEmpty()) return;
+
+    const QString cacheDirPath = QDir(m_baseDir).filePath(QStringLiteral("cache/groups"));
+    QDir cacheDir(cacheDirPath);
+    if (!cacheDir.exists()) return;
+
+    const QString groupHash = QString::fromLatin1(
+        QCryptographicHash::hash(clean.toUtf8(), QCryptographicHash::Sha256).toHex()).left(16);
+
+    const QStringList matches = cacheDir.entryList(
+        { QStringLiteral("%1_*.txt").arg(groupHash) }, QDir::Files);
+    for (const QString &fileName : matches) {
+        cacheDir.remove(fileName);
+    }
+
+    // Also remove any legacy single-hash cache files for known periods
+    QStringList periodsToCheck;
+    if (!m_period.trimmed().isEmpty()) periodsToCheck.append(m_period.trimmed());
+    for (const PeriodOption &opt : m_periodOptions) {
+        const QString v = opt.value.trimmed();
+        if (!v.isEmpty() && !periodsToCheck.contains(v)) {
+            periodsToCheck.append(v);
+        }
+    }
+    for (const QString &per : periodsToCheck) {
+        const QString legacyKey = clean + QStringLiteral("|") + per;
+        const QString legacyHash = QString::fromLatin1(
+            QCryptographicHash::hash(legacyKey.toUtf8(), QCryptographicHash::Sha256).toHex());
+        cacheDir.remove(QStringLiteral("%1.txt").arg(legacyHash));
     }
 }
 
@@ -427,6 +478,15 @@ void ScheduleManager::removeCustomGroup(const QString &groupName)
     bool changedCustom = m_customGroups.removeAll(clean) > 0;
     bool changedAvailable = m_availableGroups.removeAll(clean) > 0;
 
+    deleteGroupCache(clean);
+
+    if (m_group == clean) {
+        m_allLessons.clear();
+        m_statusMessage = "Не обновлялось";
+        emit statusMessageChanged();
+        filterLessons();
+    }
+
     if (changedCustom) {
         saveCustomGroups();
         emit customGroupsChanged();
@@ -437,9 +497,46 @@ void ScheduleManager::removeCustomGroup(const QString &groupName)
     }
 }
 
+void ScheduleManager::loadCustomTeachers()
+{
+    m_customTeachers.clear();
+    QString customPath = QDir(m_baseDir).filePath("custom_teachers.txt");
+    QFile cFile(customPath);
+    if (cFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QTextStream in(&cFile);
+        while (!in.atEnd()) {
+            QString line = in.readLine().trimmed();
+            if (!line.isEmpty() && !m_customTeachers.contains(line)) {
+                m_customTeachers.append(line);
+            }
+        }
+        cFile.close();
+    }
+    emit customTeachersChanged();
+}
+
+void ScheduleManager::saveCustomTeachers()
+{
+    QString customPath = QDir(m_baseDir).filePath("custom_teachers.txt");
+    QFile cFile(customPath);
+    if (cFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QTextStream out(&cFile);
+        for (const QString &t : m_customTeachers) {
+            out << t << "\n";
+        }
+        cFile.close();
+    }
+}
+
 void ScheduleManager::loadCachedTeachers()
 {
+    loadCustomTeachers();
     m_availableTeachers.clear();
+    for (const QString &ct : m_customTeachers) {
+        if (!ct.isEmpty() && !m_availableTeachers.contains(ct)) {
+            m_availableTeachers.append(ct);
+        }
+    }
     QString teachersPath = QDir(m_baseDir).filePath("teachers.txt");
     QFile tFile(teachersPath);
     if (tFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -465,6 +562,100 @@ void ScheduleManager::saveCachedTeachers()
             out << t << "\n";
         }
         tFile.close();
+    }
+}
+
+void ScheduleManager::addCustomTeacher(const QString &teacherName)
+{
+    QString clean = teacherName.trimmed();
+    if (clean.isEmpty()) return;
+
+    bool changedCustom = false;
+    bool changedAvailable = false;
+
+    if (!m_customTeachers.contains(clean)) {
+        m_customTeachers.prepend(clean);
+        changedCustom = true;
+    }
+
+    int existingIdx = m_availableTeachers.indexOf(clean);
+    if (existingIdx == -1) {
+        m_availableTeachers.prepend(clean);
+        changedAvailable = true;
+    } else if (existingIdx > 0) {
+        m_availableTeachers.move(existingIdx, 0);
+        changedAvailable = true;
+    }
+
+    if (changedCustom) {
+        saveCustomTeachers();
+        emit customTeachersChanged();
+    }
+    if (changedAvailable) {
+        saveCachedTeachers();
+        emit availableTeachersChanged();
+    }
+}
+
+void ScheduleManager::deleteTeacherCache(const QString &teacherName) const
+{
+    const QString clean = teacherName.trimmed();
+    if (clean.isEmpty()) return;
+
+    const QString cacheDirPath = QDir(m_baseDir).filePath(QStringLiteral("cache/teachers"));
+    QDir cacheDir(cacheDirPath);
+    if (!cacheDir.exists()) return;
+
+    const QString teacherHash = QString::fromLatin1(
+        QCryptographicHash::hash(clean.toUtf8(), QCryptographicHash::Sha256).toHex()).left(16);
+
+    const QStringList matches = cacheDir.entryList(
+        { QStringLiteral("%1_*.json").arg(teacherHash) }, QDir::Files);
+    for (const QString &fileName : matches) {
+        cacheDir.remove(fileName);
+    }
+
+    // Also remove any legacy single-hash cache files for known periods
+    QStringList periodsToCheck;
+    if (!m_period.trimmed().isEmpty()) periodsToCheck.append(m_period.trimmed());
+    if (!m_teacherPeriod.trimmed().isEmpty() && !periodsToCheck.contains(m_teacherPeriod.trimmed())) {
+        periodsToCheck.append(m_teacherPeriod.trimmed());
+    }
+    for (const PeriodOption &opt : m_periodOptions) {
+        const QString v = opt.value.trimmed();
+        if (!v.isEmpty() && !periodsToCheck.contains(v)) {
+            periodsToCheck.append(v);
+        }
+    }
+    for (const QString &per : periodsToCheck) {
+        const QString legacyKey = clean + QStringLiteral("|") + per;
+        const QString legacyHash = QString::fromLatin1(
+            QCryptographicHash::hash(legacyKey.toUtf8(), QCryptographicHash::Sha256).toHex());
+        cacheDir.remove(QStringLiteral("%1.json").arg(legacyHash));
+    }
+}
+
+void ScheduleManager::removeCustomTeacher(const QString &teacherName)
+{
+    QString clean = teacherName.trimmed();
+    if (clean.isEmpty()) return;
+
+    bool changedCustom = m_customTeachers.removeAll(clean) > 0;
+    bool changedAvailable = m_availableTeachers.removeAll(clean) > 0;
+
+    deleteTeacherCache(clean);
+
+    if (m_selectedTeacher == clean) {
+        clearTeacherSchedule();
+    }
+
+    if (changedCustom) {
+        saveCustomTeachers();
+        emit customTeachersChanged();
+    }
+    if (changedAvailable) {
+        saveCachedTeachers();
+        emit availableTeachersChanged();
     }
 }
 
@@ -561,11 +752,11 @@ void ScheduleManager::setLanguage(const QString &lang)
 void ScheduleManager::setGroup(const QString &group)
 {
     QString clean = group.trimmed();
+    if (!clean.isEmpty()) {
+        addCustomGroup(clean);
+    }
     if (m_group != clean) {
         m_group = clean;
-        if (!clean.isEmpty() && !m_availableGroups.contains(clean)) {
-            addCustomGroup(clean);
-        }
         emit groupChanged();
         saveInfo();
         loadScheduleFromFile(false);
@@ -846,27 +1037,23 @@ void ScheduleManager::fetchGroupsForPeriod(const QString &periodCode)
 
             if (m_groupReplies.isEmpty()) {
                 if (!m_pendingFetchedGroups.isEmpty()) {
-                    bool customChanged = false;
-                    for (int i = m_customGroups.size() - 1; i >= 0; --i) {
-                        if (m_pendingFetchedGroups.contains(m_customGroups[i])) {
-                            m_customGroups.removeAt(i);
-                            customChanged = true;
-                        }
-                    }
-                    if (!m_group.isEmpty() && !m_pendingFetchedGroups.contains(m_group) && !m_customGroups.contains(m_group)) {
+                    if (!m_group.isEmpty() && !m_customGroups.contains(m_group)) {
                         m_customGroups.prepend(m_group);
-                        customChanged = true;
-                    }
-                    if (customChanged) {
                         saveCustomGroups();
                         emit customGroupsChanged();
                     }
-                    for (int i = m_customGroups.size() - 1; i >= 0; --i) {
-                        if (!m_pendingFetchedGroups.contains(m_customGroups[i])) {
-                            m_pendingFetchedGroups.prepend(m_customGroups[i]);
+                    QStringList merged;
+                    for (const QString &cg : m_customGroups) {
+                        if (!cg.isEmpty() && !merged.contains(cg)) {
+                            merged.append(cg);
                         }
                     }
-                    m_availableGroups = m_pendingFetchedGroups;
+                    for (const QString &g : m_pendingFetchedGroups) {
+                        if (!merged.contains(g)) {
+                            merged.append(g);
+                        }
+                    }
+                    m_availableGroups = merged;
                     m_hasMetaError = false;
                     emit hasMetaErrorChanged();
                     saveCachedGroups();
@@ -922,7 +1109,18 @@ void ScheduleManager::fetchTeachersForPeriod(const QString &periodCode)
                       [](const QString &a, const QString &b) {
                           return QString::localeAwareCompare(a, b) < 0;
                       });
-            self->m_availableTeachers = parsedTeachers;
+            QStringList merged;
+            for (const QString &ct : self->m_customTeachers) {
+                if (!ct.isEmpty() && !merged.contains(ct)) {
+                    merged.append(ct);
+                }
+            }
+            for (const QString &t : parsedTeachers) {
+                if (!merged.contains(t)) {
+                    merged.append(t);
+                }
+            }
+            self->m_availableTeachers = merged;
             self->m_hasTeachersError = false;
             self->saveCachedTeachers();
             emit self->availableTeachersChanged();
@@ -987,18 +1185,20 @@ void ScheduleManager::fetchTeachersForPeriod(const QString &periodCode)
 
 QString ScheduleManager::groupScheduleCachePath(const QString &group, const QString &period) const
 {
-    const QString key = group.trimmed() + QStringLiteral("|") + period.trimmed();
-    const QString hash = QString::fromLatin1(
-        QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex());
-    return QDir(m_baseDir).filePath(QStringLiteral("cache/groups/%1.txt").arg(hash));
+    const QString groupHash = QString::fromLatin1(
+        QCryptographicHash::hash(group.trimmed().toUtf8(), QCryptographicHash::Sha256).toHex()).left(16);
+    const QString periodHash = QString::fromLatin1(
+        QCryptographicHash::hash(period.trimmed().toUtf8(), QCryptographicHash::Sha256).toHex()).left(16);
+    return QDir(m_baseDir).filePath(QStringLiteral("cache/groups/%1_%2.txt").arg(groupHash, periodHash));
 }
 
 QString ScheduleManager::teacherScheduleCachePath(const QString &teacherName, const QString &period) const
 {
-    const QString key = teacherName.trimmed() + QStringLiteral("|") + period.trimmed();
-    const QString hash = QString::fromLatin1(
-        QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex());
-    return QDir(m_baseDir).filePath(QStringLiteral("cache/teachers/%1.json").arg(hash));
+    const QString teacherHash = QString::fromLatin1(
+        QCryptographicHash::hash(teacherName.trimmed().toUtf8(), QCryptographicHash::Sha256).toHex()).left(16);
+    const QString periodHash = QString::fromLatin1(
+        QCryptographicHash::hash(period.trimmed().toUtf8(), QCryptographicHash::Sha256).toHex()).left(16);
+    return QDir(m_baseDir).filePath(QStringLiteral("cache/teachers/%1_%2.json").arg(teacherHash, periodHash));
 }
 
 QList<LessonInfo> ScheduleManager::parseTeacherScheduleJson(const QByteArray &jsonBytes, bool sessionMode) const
@@ -1038,7 +1238,16 @@ bool ScheduleManager::loadTeacherScheduleFromCache(const QString &teacherName, c
         return false;
     }
 
-    const QString path = teacherScheduleCachePath(teacherName, period);
+    QString path = teacherScheduleCachePath(teacherName, period);
+    if (!QFileInfo::exists(path)) {
+        const QString legacyKey = teacherName.trimmed() + QStringLiteral("|") + period.trimmed();
+        const QString legacyHash = QString::fromLatin1(
+            QCryptographicHash::hash(legacyKey.toUtf8(), QCryptographicHash::Sha256).toHex());
+        const QString legacyPath = QDir(m_baseDir).filePath(QStringLiteral("cache/teachers/%1.json").arg(legacyHash));
+        if (QFileInfo::exists(legacyPath)) {
+            path = legacyPath;
+        }
+    }
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         return false;
@@ -1081,6 +1290,8 @@ void ScheduleManager::fetchTeacherSchedule(const QString &teacherName, const QSt
     if (cleanTeacher.isEmpty()) {
         return;
     }
+
+    addCustomTeacher(cleanTeacher);
 
     QString per = periodCode.trimmed();
     if (per.isEmpty()) per = m_period;
@@ -1208,6 +1419,15 @@ void ScheduleManager::loadScheduleFromFile(bool allowLegacyFallback)
     bool migratedFromLegacy = false;
     if (!m_group.isEmpty() && !m_period.isEmpty()) {
         schedulePath = groupScheduleCachePath(m_group, m_period);
+        if (!QFileInfo::exists(schedulePath)) {
+            const QString legacyKey = m_group.trimmed() + QStringLiteral("|") + m_period.trimmed();
+            const QString legacyHash = QString::fromLatin1(
+                QCryptographicHash::hash(legacyKey.toUtf8(), QCryptographicHash::Sha256).toHex());
+            const QString legacyHashPath = QDir(m_baseDir).filePath(QStringLiteral("cache/groups/%1.txt").arg(legacyHash));
+            if (QFileInfo::exists(legacyHashPath)) {
+                schedulePath = legacyHashPath;
+            }
+        }
         if (!QFileInfo::exists(schedulePath) && allowLegacyFallback) {
             const QString legacyPath = QDir(m_baseDir).filePath("Schedule.txt");
             if (QFileInfo::exists(legacyPath)) {
@@ -1705,4 +1925,146 @@ void ScheduleManager::resetUiScale()
     m_savedUiScalePercent = 100;
     QSettings().setValue(QStringLiteral("ui/scalePercent"), 100);
     revertUiScale();
+}
+
+QVariantList ScheduleManager::parseUsefulLinks(const QString &rawText) const
+{
+    QVariantList result;
+    const QStringList lines = rawText.split(QLatin1Char('\n'));
+    for (const QString &rawLine : lines) {
+        const QString line = rawLine.trimmed();
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
+            continue;
+        }
+        const int sep = line.indexOf(QLatin1Char('|'));
+        QString url;
+        QString title;
+        if (sep != -1) {
+            url = line.left(sep).trimmed();
+            title = line.mid(sep + 1).trimmed();
+        } else {
+            url = line;
+            title = line;
+        }
+        if (url.isEmpty()) {
+            continue;
+        }
+        if (!url.startsWith(QStringLiteral("http://"), Qt::CaseInsensitive)
+            && !url.startsWith(QStringLiteral("https://"), Qt::CaseInsensitive)) {
+            continue;
+        }
+        if (title.isEmpty()) {
+            title = url;
+        }
+        QVariantMap item;
+        item[QStringLiteral("url")] = url;
+        item[QStringLiteral("title")] = title;
+        result.append(item);
+    }
+    return result;
+}
+
+void ScheduleManager::loadCachedUsefulLinks()
+{
+    const QString path = QDir(m_baseDir).filePath(QStringLiteral("useful_links.txt"));
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        return;
+    }
+    const QString raw = QString::fromUtf8(file.readAll());
+    file.close();
+    m_usefulLinks = parseUsefulLinks(raw);
+    emit usefulLinksChanged();
+}
+
+void ScheduleManager::saveCachedUsefulLinks(const QString &rawText) const
+{
+    const QString path = QDir(m_baseDir).filePath(QStringLiteral("useful_links.txt"));
+    QFile file(path);
+    if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        file.write(rawText.toUtf8());
+        file.close();
+    }
+}
+
+void ScheduleManager::fetchUsefulLinks()
+{
+    if (m_usefulLinksReply) {
+        QNetworkReply *old = m_usefulLinksReply;
+        m_usefulLinksReply = nullptr;
+        old->disconnect(this);
+        old->abort();
+        old->deleteLater();
+    }
+
+    const quint64 reqId = ++m_usefulLinksRequestId;
+    m_hasUsefulLinksError = false;
+    m_isLoadingUsefulLinks = true;
+    emit hasUsefulLinksErrorChanged();
+    emit isLoadingUsefulLinksChanged();
+
+    fetchUsefulLinksFromMirror(0, reqId);
+}
+
+void ScheduleManager::fetchUsefulLinksFromMirror(int mirrorIndex, quint64 reqId)
+{
+    static const QStringList kUsefulLinksUrls = {
+        QStringLiteral("https://github.com/T12ASH/guiLessonShowerForBSTU/releases/latest/download/useful_links.txt"),
+        QStringLiteral("https://raw.githubusercontent.com/T12ASH/guiLessonShowerForBSTU/main/updater/useful_links.txt"),
+        QStringLiteral("https://raw.githubusercontent.com/T12ASH/guiLessonShowerForBSTU/master/updater/useful_links.txt")
+    };
+
+    if (reqId != m_usefulLinksRequestId) {
+        return;
+    }
+
+    if (mirrorIndex >= kUsefulLinksUrls.size()) {
+        m_isLoadingUsefulLinks = false;
+        if (m_usefulLinks.isEmpty()) {
+            m_hasUsefulLinksError = true;
+            emit hasUsefulLinksErrorChanged();
+        }
+        emit isLoadingUsefulLinksChanged();
+        return;
+    }
+
+    const QUrl linkUrl(kUsefulLinksUrls[mirrorIndex]);
+    QNetworkRequest request(linkUrl);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    request.setRawHeader("User-Agent", "Mozilla/5.0 (BSTUcurriculum)");
+
+    QNetworkReply *reply = m_netManager->get(request);
+    m_usefulLinksReply = reply;
+
+    QPointer<ScheduleManager> self(this);
+    connect(reply, &QNetworkReply::finished, this, [self, reply, mirrorIndex, reqId]() {
+        const bool ok = (reply->error() == QNetworkReply::NoError);
+        const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QByteArray data = ok ? reply->readAll() : QByteArray();
+        if (self && self->m_usefulLinksReply == reply) {
+            self->m_usefulLinksReply = nullptr;
+        }
+        reply->deleteLater();
+
+        if (!self || reqId != self->m_usefulLinksRequestId) {
+            return;
+        }
+
+        if (ok && (httpStatus == 0 || (httpStatus >= 200 && httpStatus < 300))) {
+            const QString rawText = QString::fromUtf8(data);
+            const QVariantList parsed = self->parseUsefulLinks(rawText);
+            if (!parsed.isEmpty() || rawText.trimmed().isEmpty()) {
+                self->saveCachedUsefulLinks(rawText);
+                self->m_usefulLinks = parsed;
+                self->m_hasUsefulLinksError = false;
+                self->m_isLoadingUsefulLinks = false;
+                emit self->usefulLinksChanged();
+                emit self->hasUsefulLinksErrorChanged();
+                emit self->isLoadingUsefulLinksChanged();
+                return;
+            }
+        }
+
+        self->fetchUsefulLinksFromMirror(mirrorIndex + 1, reqId);
+    });
 }

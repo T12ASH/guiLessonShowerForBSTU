@@ -35,6 +35,7 @@ Popup {
     signal requestGroupPicker()
     signal requestPeriodPicker()
     signal requestTeacherSearch()
+    signal requestUsefulLinks()
     signal requestAdvancedSettings()
 
     onOpened: {
@@ -501,6 +502,67 @@ Popup {
                 }
 
                 onClicked: control.requestTeacherSearch()
+            }
+
+            Button {
+                id: usefulLinksBtn
+                Layout.fillWidth: true
+                Layout.preferredHeight: 44
+                hoverEnabled: true
+                padding: 0
+                leftPadding: 0
+                rightPadding: 0
+                topPadding: 0
+                bottomPadding: 0
+                horizontalPadding: 0
+                verticalPadding: 0
+                leftInset: 0
+                rightInset: 0
+                topInset: 0
+                bottomInset: 0
+
+                contentItem: Item {
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 8
+
+                        Text {
+                            text: i18n.t("useful_links")
+                            color: Theme.textPrimary
+                            font.bold: true
+                            font.pixelSize: Math.round(13 * control.uiScale)
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 0
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        Image {
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
+                            source: "../icons/chevron_right.svg"
+                            fillMode: Image.PreserveAspectFit
+                            mipmap: true
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                    }
+                }
+
+                background: Rectangle {
+                    color: usefulLinksBtn.pressed
+                           ? Theme.surfaceRaised
+                           : (usefulLinksBtn.hovered ? Theme.hoverSurface : Theme.inputColor)
+                    radius: 8
+                    border.color: usefulLinksBtn.pressed
+                                  ? Theme.accent
+                                  : (usefulLinksBtn.hovered ? Theme.borderStrong : Theme.border)
+                    border.width: 1.5
+                }
+
+                onClicked: control.requestUsefulLinks()
             }
 
             Button {

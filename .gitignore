@@ -23,6 +23,7 @@ groups.txt
 periods.txt
 teachers.txt
 custom_groups.txt
+custom_teachers.txt
 
 *.zip
 *.tar*

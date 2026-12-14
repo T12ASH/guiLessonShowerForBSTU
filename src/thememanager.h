@@ -39,6 +39,8 @@ class ThemeManager : public QObject
     Q_PROPERTY(QVariantList presets READ presets CONSTANT)
 
     // ---- surfaces & text ------------------------------------------------
+    Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY themeChanged)
+    Q_PROPERTY(bool isLight READ isLight NOTIFY themeChanged)
     Q_PROPERTY(QColor windowColor READ windowColor NOTIFY themeChanged)
     Q_PROPERTY(QColor surface READ surface NOTIFY themeChanged)
     Q_PROPERTY(QColor surfaceAlt READ surfaceAlt NOTIFY themeChanged)
@@ -83,6 +85,10 @@ public:
 
     QVariantList presets() const;
 
+    QString themeMode() const { return m_themeMode; }
+    bool isLight() const { return m_themeMode == QLatin1String("light"); }
+    Q_INVOKABLE void setThemeMode(const QString &mode);
+
     QColor windowColor() const;
     QColor surface() const;
     QColor surfaceAlt() const;
@@ -91,10 +97,10 @@ public:
     QColor border() const;
     QColor borderStrong() const;
     QColor hoverSurface() const;
-    QColor textPrimary() const { return QColor(QStringLiteral("#ffffff")); }
-    QColor textSecondary() const { return QColor(QStringLiteral("#a1a1aa")); }
+    QColor textPrimary() const { return QColor(isLight() ? QStringLiteral("#18181b") : QStringLiteral("#ffffff")); }
+    QColor textSecondary() const { return QColor(isLight() ? QStringLiteral("#52525b") : QStringLiteral("#a1a1aa")); }
     QColor textTertiary() const { return QColor(QStringLiteral("#71717a")); }
-    QColor textBody() const { return QColor(QStringLiteral("#d4d4d8")); }
+    QColor textBody() const { return QColor(isLight() ? QStringLiteral("#27272a") : QStringLiteral("#d4d4d8")); }
     QColor cardCurrent() const;
     QColor cardSoon() const;
     QColor cardPast() const;
@@ -126,6 +132,7 @@ private:
     void setLastError(const QString &message);
     static QString backgroundsDir();
 
+    QString m_themeMode;
     QString m_accentId;
     QColor m_customAccent;
     QString m_backgroundId;

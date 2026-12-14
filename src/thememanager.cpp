@@ -66,6 +66,7 @@ const AccentPreset *findAccent(const QString &id)
 
 ThemeManager::ThemeManager(QObject *parent)
     : QObject(parent)
+    , m_themeMode(QStringLiteral("dark"))
     , m_accentId(QStringLiteral("crimson"))
     , m_customAccent(QColor(QStringLiteral("#e11d48")))
     , m_backgroundId(QStringLiteral("none"))
@@ -194,59 +195,72 @@ QColor ThemeManager::withPanelAlpha(const QColor &base) const
     return c;
 }
 
+void ThemeManager::setThemeMode(const QString &mode)
+{
+    const QString clean = (mode.trimmed().toLower() == QLatin1String("light"))
+                              ? QStringLiteral("light")
+                              : QStringLiteral("dark");
+    if (clean == m_themeMode) {
+        return;
+    }
+    m_themeMode = clean;
+    save();
+    emit themeChanged();
+}
+
 QColor ThemeManager::windowColor() const
 {
-    return QColor(QStringLiteral("#121214"));
+    return QColor(isLight() ? QStringLiteral("#f4f4f5") : QStringLiteral("#121214"));
 }
 
 QColor ThemeManager::surface() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#18181b")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#ffffff") : QStringLiteral("#18181b")));
 }
 
 QColor ThemeManager::surfaceAlt() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#1c1c22")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#ffffff") : QStringLiteral("#1c1c22")));
 }
 
 QColor ThemeManager::surfaceRaised() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#27272a")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#e4e4e7") : QStringLiteral("#27272a")));
 }
 
 QColor ThemeManager::inputColor() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#121214")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#f4f4f5") : QStringLiteral("#121214")));
 }
 
 QColor ThemeManager::border() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#2e2e38")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#d4d4d8") : QStringLiteral("#2e2e38")));
 }
 
 QColor ThemeManager::borderStrong() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#3f3f46")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#a1a1aa") : QStringLiteral("#3f3f46")));
 }
 
 QColor ThemeManager::hoverSurface() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#222226")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#e4e4e7") : QStringLiteral("#222226")));
 }
 
 QColor ThemeManager::cardCurrent() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#13281c")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#dcfce7") : QStringLiteral("#13281c")));
 }
 
 QColor ThemeManager::cardSoon() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#2a1e10")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#ffedd5") : QStringLiteral("#2a1e10")));
 }
 
 QColor ThemeManager::cardPast() const
 {
-    return withPanelAlpha(QColor(QStringLiteral("#16161a")));
+    return withPanelAlpha(QColor(isLight() ? QStringLiteral("#e4e4e7") : QStringLiteral("#16161a")));
 }
 
 // ---------------------------------------------------------------------------
@@ -371,6 +385,7 @@ void ThemeManager::resetAppearance()
             QFile::remove(path);
         }
     }
+    m_themeMode = QStringLiteral("dark");
     m_accentId = QStringLiteral("crimson");
     m_customAccent = QColor(QStringLiteral("#e11d48"));
     m_backgroundId = QStringLiteral("none");
@@ -397,6 +412,9 @@ void ThemeManager::load()
 {
     QSettings settings;
     settings.beginGroup(QStringLiteral("theme"));
+
+    const QString mode = settings.value(QStringLiteral("mode"), QStringLiteral("dark")).toString().trimmed().toLower();
+    m_themeMode = (mode == QLatin1String("light")) ? QStringLiteral("light") : QStringLiteral("dark");
 
     const QString accentId = settings.value(QStringLiteral("accentId"), QStringLiteral("crimson")).toString();
     if (accentId == QLatin1String("custom")) {
@@ -438,6 +456,7 @@ void ThemeManager::save() const
 {
     QSettings settings;
     settings.beginGroup(QStringLiteral("theme"));
+    settings.setValue(QStringLiteral("mode"), m_themeMode);
     settings.setValue(QStringLiteral("accentId"), m_accentId);
     settings.setValue(QStringLiteral("accentColor"), m_customAccent.name(QColor::HexRgb));
     settings.setValue(QStringLiteral("backgroundId"), m_backgroundId);

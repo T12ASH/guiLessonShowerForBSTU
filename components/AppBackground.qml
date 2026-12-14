@@ -23,6 +23,6 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: Theme.hasBackground
-        color: Qt.rgba(0.07, 0.07, 0.08, Theme.backgroundDim)
+        color: Theme.isLight ? Qt.rgba(0.96, 0.96, 0.97, Theme.backgroundDim) : Qt.rgba(0.07, 0.07, 0.08, Theme.backgroundDim)
     }
 }
