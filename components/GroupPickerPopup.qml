@@ -6,6 +6,7 @@ Popup {
     id: control
     parent: Overlay.overlay
     modal: true
+    focus: true
     dim: true
     x: parent ? (parent.width - width * zoom) / 2 : 0
     y: parent ? (parent.height - height * zoom) / 2 : 0
@@ -50,9 +51,9 @@ Popup {
     }
 
     background: Rectangle {
-        color: "#18181b"
+        color: Theme.surface
         radius: 16
-        border.color: "#2e2e38"
+        border.color: Theme.border
         border.width: 1.5
     }
 
@@ -67,7 +68,7 @@ Popup {
                 text: i18n.t("group")
                 font.bold: true
                 font.pixelSize: Math.round(16 * control.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
                 Layout.minimumWidth: 0
@@ -102,7 +103,7 @@ Popup {
                     }
                 }
                 background: Rectangle {
-                    color: closeGroupPickerBtn.pressed ? "#3f3f46" : "#27272a"
+                    color: closeGroupPickerBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                     radius: 16
                 }
                 onClicked: control.close()
@@ -114,10 +115,10 @@ Popup {
             inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
             Layout.fillWidth: true
             Layout.preferredHeight: 42
-            color: "#ffffff"
-            selectedTextColor: "#ffffff"
-            selectionColor: "#e11d48"
-            palette.text: "#ffffff"
+            color: Theme.textPrimary
+            selectedTextColor: Theme.textPrimary
+            selectionColor: Theme.accent
+            palette.text: Theme.textPrimary
             font.pixelSize: Math.round(14 * control.uiScale)
             leftPadding: 12
             rightPadding: 12
@@ -127,7 +128,7 @@ Popup {
 
             Text {
                 text: i18n.t("group_placeholder")
-                color: "#71717a"
+                color: Theme.textTertiary
                 font: groupSearchInput.font
                 anchors.left: parent.left
                 anchors.leftMargin: 12
@@ -139,9 +140,9 @@ Popup {
             }
 
             background: Rectangle {
-                color: "#121214"
+                color: Theme.inputColor
                 radius: 8
-                border.color: groupSearchInput.activeFocus ? "#e11d48" : "#2e2e38"
+                border.color: groupSearchInput.activeFocus ? Theme.accent : Theme.border
                 border.width: 1.5
             }
             onTextChanged: searchDebounce.restart()
@@ -176,7 +177,7 @@ Popup {
                     anchors.leftMargin: 8
                     anchors.rightMargin: 8
                     text: "+ " + control.groupSearchQuery.trim()
-                    color: "#ffffff"
+                    color: Theme.onAccent
                     font.bold: true
                     font.pixelSize: Math.round(13 * control.uiScale)
                     horizontalAlignment: Text.AlignHCenter
@@ -185,11 +186,13 @@ Popup {
                 }
             }
             background: Rectangle {
-                color: useCustomGroupBtn.pressed ? "#be123c" : "#e11d48"
+                color: useCustomGroupBtn.pressed ? Theme.accentPressed : Theme.accent
                 radius: 8
             }
             onClicked: {
-                control.groupSelected(control.groupSearchQuery.trim())
+                var clean = control.groupSearchQuery.trim()
+                scheduleManager.addCustomGroup(clean)
+                control.groupSelected(clean)
                 control.close()
             }
         }
@@ -209,7 +212,7 @@ Popup {
                 Layout.fillWidth: true
                 text: i18n.t("loading_groups")
                 font.pixelSize: Math.round(13 * control.uiScale)
-                color: "#a1a1aa"
+                color: Theme.textSecondary
                 horizontalAlignment: Text.AlignHCenter
             }
         }
@@ -228,64 +231,96 @@ Popup {
                 policy: ScrollBar.AsNeeded
             }
 
-            delegate: Button {
-                id: grpItemBtn
+            delegate: Rectangle {
+                id: grpItemRow
                 width: groupListView.width
                 height: 42
-                padding: 0
-                leftPadding: 0
-                rightPadding: 0
-                topPadding: 0
-                bottomPadding: 0
-                horizontalPadding: 0
-                verticalPadding: 0
-                leftInset: 0
-                rightInset: 0
-                topInset: 0
-                bottomInset: 0
-
+                radius: 8
                 readonly property bool isSelected: modelData === control.selectedGroup
+                readonly property bool isCustom: scheduleManager.customGroups.indexOf(modelData) !== -1
+                color: isSelected ? Theme.accent : (rowMouseArea.pressed ? Theme.surfaceRaised : Theme.inputColor)
+                border.color: isSelected ? Theme.accent : Theme.surfaceRaised
 
-                contentItem: Item {
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 8
-
-                        Text {
-                            text: modelData
-                            color: grpItemBtn.isSelected ? "#ffffff" : "#e4e4e7"
-                            font.bold: grpItemBtn.isSelected
-                            font.pixelSize: Math.round(14 * control.uiScale)
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 0
-                            Layout.minimumWidth: 0
-                            elide: Text.ElideRight
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        Image {
-                            visible: grpItemBtn.isSelected
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            source: "../icons/check.svg"
-                            fillMode: Image.PreserveAspectFit
-                            mipmap: true
-                            Layout.alignment: Qt.AlignVCenter
-                        }
+                MouseArea {
+                    id: rowMouseArea
+                    anchors.fill: parent
+                    onClicked: {
+                        control.groupSelected(modelData)
+                        control.close()
                     }
                 }
 
-                background: Rectangle {
-                    color: grpItemBtn.isSelected ? "#e11d48" : (grpItemBtn.pressed ? "#27272a" : "#121214")
-                    radius: 8
-                    border.color: grpItemBtn.isSelected ? "#e11d48" : "#27272a"
-                }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 8
+                    spacing: 8
 
-                onClicked: {
-                    control.groupSelected(modelData)
-                    control.close()
+                    Text {
+                        text: modelData
+                        color: grpItemRow.isSelected ? Theme.onAccent : Theme.textBody
+                        font.bold: grpItemRow.isSelected
+                        font.pixelSize: Math.round(14 * control.uiScale)
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Text {
+                        visible: grpItemRow.isSelected
+                        text: "✓"
+                        color: Theme.onAccent
+                        font.bold: true
+                        font.pixelSize: Math.round(15 * control.uiScale)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
+                    Button {
+                        id: removeCustomBtn
+                        visible: grpItemRow.isCustom
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        padding: 0
+                        leftPadding: 0
+                        rightPadding: 0
+                        topPadding: 0
+                        bottomPadding: 0
+                        horizontalPadding: 0
+                        verticalPadding: 0
+                        leftInset: 0
+                        rightInset: 0
+                        topInset: 0
+                        bottomInset: 0
+                        Layout.alignment: Qt.AlignVCenter
+
+                        contentItem: Item {
+                            Image {
+                                anchors.centerIn: parent
+                                width: 11
+                                height: 11
+                                source: "../icons/close.svg"
+                                fillMode: Image.PreserveAspectFit
+                                mipmap: true
+                            }
+                        }
+
+                        background: Rectangle {
+                            color: removeCustomBtn.pressed
+                                   ? (grpItemRow.isSelected ? "#33000000" : Theme.borderStrong)
+                                   : (grpItemRow.isSelected ? "#22000000" : Theme.surfaceRaised)
+                            radius: 14
+                        }
+
+                        onClicked: {
+                            var removed = modelData
+                            scheduleManager.removeCustomGroup(removed)
+                            if (control.selectedGroup === removed) {
+                                control.groupSelected(scheduleManager.availableGroups.length > 0 ? scheduleManager.availableGroups[0] : "")
+                            }
+                        }
+                    }
                 }
             }
         }

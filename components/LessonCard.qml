@@ -13,12 +13,13 @@ Rectangle {
     property date currentTime: new Date()
 
     function typeColor(rawType) {
-        if (!rawType) return "#93c5fd"
+        var light = Theme.isLight
+        if (!rawType) return light ? "#2563eb" : "#93c5fd"
         var t = rawType.toLowerCase()
-        if (t.indexOf("экзамен") !== -1) return "#fb923c"
-        if (t.indexOf("зачет") !== -1) return "#4ade80"
-        if (t.indexOf("консультац") !== -1) return "#60a5fa"
-        return "#93c5fd"
+        if (t.indexOf("экзамен") !== -1) return light ? "#c2410c" : "#fb923c"
+        if (t.indexOf("зачет") !== -1) return light ? "#15803d" : "#4ade80"
+        if (t.indexOf("консультац") !== -1) return light ? "#1d4ed8" : "#60a5fa"
+        return light ? "#2563eb" : "#93c5fd"
     }
 
     readonly property var statusInfo: {
@@ -50,7 +51,7 @@ Rectangle {
                 state: "current",
                 text: i18n.t("lesson_in_progress") + diffMin + ":" + sStr,
                 iconSource: "../icons/play_circle.svg",
-                badgeColor: "#4ade80"
+                badgeColor: Theme.isLight ? "#15803d" : "#4ade80"
             }
         }
 
@@ -63,7 +64,7 @@ Rectangle {
                 state: "upcoming_soon",
                 text: i18n.t("lesson_soon") + untilMin + ":" + uStr,
                 iconSource: "../icons/hourglass.svg",
-                badgeColor: "#fb923c"
+                badgeColor: Theme.isLight ? "#c2410c" : "#fb923c"
             }
         }
 
@@ -72,7 +73,7 @@ Rectangle {
                 state: "past",
                 text: i18n.t("lesson_finished"),
                 iconSource: "",
-                badgeColor: "#9ca3af"
+                badgeColor: Theme.textSecondary
             }
         }
 
@@ -82,17 +83,17 @@ Rectangle {
     opacity: statusInfo.state === "past" ? 0.5 : 1.0
 
     color: {
-        if (statusInfo.state === "current") return "#13281c"
-        if (statusInfo.state === "upcoming_soon") return "#2a1e10"
-        if (statusInfo.state === "past") return "#16161a"
-        return "#1c1c22"
+        if (statusInfo.state === "current") return Theme.cardCurrent
+        if (statusInfo.state === "upcoming_soon") return Theme.cardSoon
+        if (statusInfo.state === "past") return Theme.cardPast
+        return Theme.surfaceAlt
     }
     radius: 10
     border.width: (statusInfo.state === "current" || statusInfo.state === "upcoming_soon") ? 2 : 1
     border.color: {
         if (statusInfo.state === "current") return "#22c55e"
         if (statusInfo.state === "upcoming_soon") return "#f59e0b"
-        return "#2e2e38"
+        return Theme.border
     }
 
     ColumnLayout {
@@ -106,7 +107,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 22
             radius: 4
-            color: card.statusInfo.state === "current" ? "#14532d" : "#7c2d12"
+            color: card.statusInfo.state === "current" ? (Theme.isLight ? "#bbf7d0" : "#14532d") : (Theme.isLight ? "#fed7aa" : "#7c2d12")
 
             RowLayout {
                 anchors.centerIn: parent
@@ -141,7 +142,7 @@ Rectangle {
                 text: card.lessonData ? card.lessonData.time : ""
                 font.bold: true
                 font.pixelSize: Math.round(13 * card.uiScale)
-                color: "#ffffff"
+                color: Theme.textPrimary
                 verticalAlignment: Text.AlignVCenter
             }
 
@@ -153,7 +154,7 @@ Rectangle {
                     return t.indexOf("экзамен") !== -1 || t.indexOf("зачет") !== -1 || t.indexOf("консультац") !== -1
                 }
                 visible: !isSessionEvent
-                color: wType === "all" ? "#27272a" : "#1e3a5f"
+                color: wType === "all" ? Theme.surfaceRaised : (Theme.isLight ? "#dbeafe" : "#1e3a5f")
                 radius: 4
                 Layout.preferredHeight: 20
                 Layout.preferredWidth: weekTypeLabel.contentWidth + 12
@@ -162,7 +163,7 @@ Rectangle {
                     id: weekTypeLabel
                     anchors.fill: parent
                     text: parent.wType === "all" ? i18n.t("all_weeks") : parent.wType
-                    color: parent.wType === "all" ? "#a1a1aa" : "#60a5fa"
+                    color: parent.wType === "all" ? Theme.textSecondary : (Theme.isLight ? "#1d4ed8" : "#60a5fa")
                     font.pixelSize: Math.round(10 * card.uiScale)
                     font.bold: true
                     horizontalAlignment: Text.AlignHCenter
@@ -190,7 +191,7 @@ Rectangle {
             text: card.lessonData ? card.lessonData.name : ""
             font.bold: true
             font.pixelSize: Math.round(14 * card.uiScale)
-            color: "#ffffff"
+            color: Theme.textPrimary
             wrapMode: Text.Wrap
             Layout.fillWidth: true
             Layout.preferredWidth: 0
@@ -205,7 +206,7 @@ Rectangle {
                 property string teacherName: card.lessonData ? card.lessonData.teacher : ""
                 text: teacherName
                 font.pixelSize: Math.round(12 * card.uiScale)
-                color: "#d4d4d8"
+                color: Theme.textBody
                 visible: teacherName !== ""
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
@@ -219,7 +220,7 @@ Rectangle {
                 text: i18n.formatRoom(roomName)
                 font.pixelSize: Math.round(12 * card.uiScale)
                 font.bold: true
-                color: "#fde047"
+                color: Theme.isLight ? "#b45309" : "#fde047"
                 visible: roomName !== ""
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
