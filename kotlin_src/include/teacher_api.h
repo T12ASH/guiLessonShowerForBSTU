@@ -6,32 +6,30 @@ extern "C" {
 #endif
 
 /**
- * Fetches and parses the list of teachers (Desktop: Linux/Windows/macOS via Ktor).
+ * Parses teachers list from fetched HTML (used on all platforms with Qt QNetworkAccessManager).
  * Returns a heap-allocated UTF-8 JSON array string, e.g. ["Иванов И. И.", ...].
- * The caller MUST free the returned pointer with teacher_api_free_string().
- */
-char* teacher_api_get_teachers_json(const char* period, const char* faculty);
-
-/**
- * Fetches and parses the schedule for a specific teacher (Desktop: Linux/Windows/macOS via Ktor).
- * Returns a heap-allocated UTF-8 JSON array of Lesson objects.
- * The caller MUST free the returned pointer with teacher_api_free_string().
- */
-char* teacher_api_get_teacher_schedule_json(const char* period, const char* teacher_name);
-
-/**
- * Parses teachers list from already-fetched HTML (used on Android with Qt/OpenSSL HTTPS).
- * Returns a heap-allocated UTF-8 JSON array string.
  * The caller MUST free the returned pointer with teacher_api_free_string().
  */
 char* teacher_api_parse_teachers_json(const char* html);
 
 /**
- * Parses teacher schedule from already-fetched HTML (used on Android with Qt/OpenSSL HTTPS).
+ * Parses teacher schedule from fetched HTML (used on all platforms with Qt QNetworkAccessManager).
  * Returns a heap-allocated UTF-8 JSON array of Lesson objects.
  * The caller MUST free the returned pointer with teacher_api_free_string().
  */
 char* teacher_api_parse_teacher_schedule_json(const char* html);
+
+/**
+ * Initializes the in-memory teacher directory from teachers.json contents (call once at startup).
+ */
+void teacher_api_init_teachers_info(const char* teachers_json);
+
+/**
+ * Looks up teacher contact info (name, email, kafedra) from the initialized directory.
+ * Returns a heap-allocated UTF-8 JSON object string, or empty string "" if not found.
+ * The caller MUST free the returned pointer with teacher_api_free_string().
+ */
+char* teacher_api_get_teacher_info_json(const char* teacher_name);
 
 /**
  * Frees a UTF-8 string allocated by teacher_api_* functions.

@@ -11,10 +11,8 @@ repositories {
 }
 
 kotlin {
-    val ktorVersion = "3.6.2"
     val ksoupVersion = "0.2.6"
     val serializationVersion = "1.8.1"
-    val coroutinesVersion = "1.10.2"
 
     val nativeTargets = listOf(
         linuxX64(),
@@ -26,7 +24,7 @@ kotlin {
 
     nativeTargets.forEach { target ->
         target.binaries {
-            sharedLib {
+            staticLib {
                 baseName = "teacher_api"
             }
         }
@@ -34,22 +32,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation("io.ktor:ktor-client-core:$ktorVersion")
             implementation("com.fleeksoft.ksoup:ksoup:$ksoupVersion")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$serializationVersion")
-            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
-        }
-
-        linuxMain.dependencies {
-            implementation("io.ktor:ktor-client-curl:$ktorVersion")
-        }
-
-        mingwMain.dependencies {
-            implementation("io.ktor:ktor-client-winhttp:$ktorVersion")
-        }
-
-        macosMain.dependencies {
-            implementation("io.ktor:ktor-client-darwin:$ktorVersion")
         }
     }
 }

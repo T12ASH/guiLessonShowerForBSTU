@@ -35,15 +35,34 @@ Popup {
     property bool showingSchedule: false
     property string teacherSearchQuery: ""
     property int selectedDayIndex: realTodayIndex
+    property string pendingDirectTeacher: ""
+    property var currentTeacherInfo: ({ found: false, name: "", email: "", kafedra: "" })
+    property bool emailCopiedFeedback: false
 
     readonly property var filteredTeachers: {
         var all = scheduleManager.availableTeachers
-        var q = teacherSearchQuery.trim().toLowerCase()
+        var q = teacherSearchQuery.trim().toLowerCase().replace(/ё/g, "е")
         if (q === "") return all
+        var qParts = q.split(/[\s._]+/).filter(function(p) { return p.length > 0 })
         var res = []
         for (var i = 0; i < all.length; ++i) {
-            if (all[i].toLowerCase().indexOf(q) !== -1) {
+            var cand = all[i].toLowerCase().replace(/ё/g, "е")
+            if (cand.indexOf(q) !== -1) {
                 res.push(all[i])
+                continue
+            }
+            if (qParts.length >= 2) {
+                var cParts = cand.split(/[\s._]+/).filter(function(p) { return p.length > 0 })
+                if (cParts.length >= qParts.length && cParts[0].indexOf(qParts[0]) === 0) {
+                    var ok = true
+                    for (var k = 1; k < qParts.length; ++k) {
+                        if (cParts[k].indexOf(qParts[k]) !== 0) {
+                            ok = false
+                            break
+                        }
+                    }
+                    if (ok) res.push(all[i])
+                }
             }
         }
         return res
@@ -59,17 +78,39 @@ Popup {
         var clean = name.trim()
         if (clean === "") return
         control.selectedDayIndex = control.realTodayIndex
+        control.currentTeacherInfo = scheduleManager.getTeacherInfo(clean)
+        control.emailCopiedFeedback = false
+        emailCopiedTimer.stop()
         control.showingSchedule = true
         scheduleManager.fetchTeacherSchedule(clean, control.periodCode)
+    }
+
+    Timer {
+        id: emailCopiedTimer
+        interval: 1600
+        onTriggered: control.emailCopiedFeedback = false
+    }
+
+    function openDirectlyForTeacher(name) {
+        var clean = name ? name.trim() : ""
+        if (clean === "") return
+        control.pendingDirectTeacher = clean
+        control.open()
     }
 
     onOpened: {
         searchDebounce.stop()
         teacherSearchQuery = ""
         teacherSearchInput.text = ""
-        showingSchedule = false
         selectedDayIndex = realTodayIndex
         scheduleManager.fetchTeachersForPeriod(control.periodCode)
+        if (control.pendingDirectTeacher !== "") {
+            var directName = control.pendingDirectTeacher
+            control.pendingDirectTeacher = ""
+            control.openTeacherSchedule(directName)
+        } else {
+            showingSchedule = false
+        }
     }
 
     onClosed: {
@@ -370,7 +411,7 @@ Popup {
                         color: retryTeachersBtn.pressed ? Theme.accentPressed : Theme.accent
                         radius: 8
                     }
-                    onClicked: scheduleManager.fetchTeachersForPeriod(control.periodCode)
+                    onClicked: scheduleManager.fetchTeachersForPeriod(control.periodCode, true)
                 }
 
                 Item { Layout.fillHeight: true }
@@ -498,6 +539,106 @@ Popup {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 10
+
+            // Teacher contact info card (kafedra + email)
+            Rectangle {
+                visible: Boolean(control.currentTeacherInfo && control.currentTeacherInfo.found)
+                Layout.fillWidth: true
+                implicitHeight: teacherInfoCol.implicitHeight + 16
+                radius: 10
+                color: Theme.inputColor
+                border.color: Theme.border
+                border.width: 1
+
+                ColumnLayout {
+                    id: teacherInfoCol
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 4
+
+                    Text {
+                        visible: control.currentTeacherInfo && control.currentTeacherInfo.kafedra !== ""
+                        text: i18n.t("teacher_kafedra_label") + ": " + (control.currentTeacherInfo ? control.currentTeacherInfo.kafedra : "")
+                        font.pixelSize: Math.round(11 * control.uiScale)
+                        color: Theme.textSecondary
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+
+                    RowLayout {
+                        visible: control.currentTeacherInfo && control.currentTeacherInfo.email !== ""
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            text: control.currentTeacherInfo ? control.currentTeacherInfo.email : ""
+                            font.bold: true
+                            font.pixelSize: Math.round(12 * control.uiScale)
+                            color: Theme.accent
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 0
+                            Layout.minimumWidth: 0
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        Button {
+                            id: tspCopyEmailBtn
+                            Layout.preferredHeight: 26
+                            Layout.preferredWidth: Math.max(66, tspCopyLabel.implicitWidth + 14)
+                            padding: 0
+                            leftInset: 0; rightInset: 0; topInset: 0; bottomInset: 0
+
+                            contentItem: Text {
+                                id: tspCopyLabel
+                                text: control.emailCopiedFeedback ? i18n.t("copied") : i18n.t("copy")
+                                font.bold: true
+                                font.pixelSize: Math.round(11 * control.uiScale)
+                                color: Theme.textPrimary
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                color: tspCopyEmailBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
+                                radius: 6
+                                border.color: Theme.border
+                            }
+
+                            onClicked: {
+                                scheduleManager.copyToClipboard(control.currentTeacherInfo.email)
+                                control.emailCopiedFeedback = true
+                                emailCopiedTimer.restart()
+                            }
+                        }
+
+                        Button {
+                            id: tspMailBtn
+                            Layout.preferredHeight: 26
+                            Layout.preferredWidth: Math.max(66, tspMailLabel.implicitWidth + 14)
+                            padding: 0
+                            leftInset: 0; rightInset: 0; topInset: 0; bottomInset: 0
+
+                            contentItem: Text {
+                                id: tspMailLabel
+                                text: i18n.t("write_email")
+                                font.bold: true
+                                font.pixelSize: Math.round(11 * control.uiScale)
+                                color: Theme.onAccent
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            background: Rectangle {
+                                color: tspMailBtn.pressed ? Theme.accentPressed : Theme.accent
+                                radius: 6
+                            }
+
+                            onClicked: Qt.openUrlExternally("mailto:" + control.currentTeacherInfo.email)
+                        }
+                    }
+                }
+            }
 
             // Week parity toggle (non-session mode)
             RowLayout {
@@ -686,32 +827,46 @@ Popup {
                     policy: ScrollBar.AsNeeded
                 }
 
-                delegate: ColumnLayout {
+                boundsBehavior: Flickable.StopAtBounds
+
+                delegate: Item {
                     id: teacherSessionDelegate
                     property var dayEntry: modelData
-                    width: ListView.view ? ListView.view.width : parent.width
-                    spacing: 6
+                    width: ListView.view ? ListView.view.width : 0
+                    height: teacherSessionCol.implicitHeight
+                    implicitHeight: teacherSessionCol.implicitHeight
 
-                    Text {
-                        text: teacherSessionDelegate.dayEntry ? teacherSessionDelegate.dayEntry.dayName : ""
-                        font.bold: true
-                        font.pixelSize: Math.round(13 * control.uiScale)
-                        color: teacherSessionDelegate.dayEntry && teacherSessionDelegate.dayEntry.isToday
-                               ? "#4ade80" : Theme.textPrimary
-                        Layout.fillWidth: true
-                        elide: Text.ElideRight
-                    }
+                    ColumnLayout {
+                        id: teacherSessionCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 6
 
-                    Repeater {
-                        model: teacherSessionDelegate.dayEntry ? teacherSessionDelegate.dayEntry.lessons : []
+                        Text {
+                            text: teacherSessionDelegate.dayEntry ? teacherSessionDelegate.dayEntry.dayName : ""
+                            font.bold: true
+                            font.pixelSize: Math.round(13 * control.uiScale)
+                            color: teacherSessionDelegate.dayEntry && teacherSessionDelegate.dayEntry.isToday
+                                   ? "#4ade80" : Theme.textPrimary
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 0
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
+                        }
 
-                        delegate: LessonCard {
-                            width: teacherSessionDelegate.width
-                            lessonData: modelData
-                            uiScale: control.uiScale
-                            isCompact: true
-                            isViewingToday: teacherSessionDelegate.dayEntry ? teacherSessionDelegate.dayEntry.isToday : false
-                            currentTime: control.currentTime
+                        Repeater {
+                            model: teacherSessionDelegate.dayEntry ? teacherSessionDelegate.dayEntry.lessons : []
+
+                            delegate: LessonCard {
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 0
+                                Layout.minimumWidth: 0
+                                lessonData: modelData
+                                uiScale: control.uiScale
+                                isCompact: true
+                                isViewingToday: teacherSessionDelegate.dayEntry ? teacherSessionDelegate.dayEntry.isToday : false
+                                currentTime: control.currentTime
+                            }
                         }
                     }
                 }

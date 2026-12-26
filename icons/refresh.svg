@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="160" height="160" viewBox="-8 -8 176 176"
+     version="1.1">
+  <title>Refresh</title>
+  <desc>Monochrome refresh arrows on a transparent canvas.</desc>
+
+  <g fill="#7B7E8B" stroke="#7B7E8B" stroke-width="12"
+     stroke-linejoin="round" stroke-linecap="round">
+    <path d="M28 31
+      C54 10 88 7 115 21
+      C132 30 144 45 151 63
+      L159 63
+      L143 91
+      L127 63
+      L135 63
+      C128 47 117 35 103 29
+      C82 19 58 23 39 40
+      Z"/>
+    <path d="M132 128
+      C106 150 72 154 44 139
+      C27 130 15 114 10 97
+      L2 97
+      L18 69
+      L34 97
+      L26 97
+      C32 113 43 125 57 132
+      C79 143 105 138 121 121
+      Z"/>
+  </g>
+</svg>

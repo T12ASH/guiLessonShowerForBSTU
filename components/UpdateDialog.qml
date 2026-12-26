@@ -277,6 +277,39 @@ Popup {
             }
         }
 
+        Button {
+            id: skipReadyBtn
+            visible: !control.isCritical
+            Layout.fillWidth: true
+            Layout.preferredHeight: 36
+            padding: 0
+            leftInset: 0; rightInset: 0; topInset: 0; bottomInset: 0
+
+            contentItem: Text {
+                text: i18n.t("skip_update")
+                font.pixelSize: Math.round(12 * control.uiScale)
+                color: Theme.textSecondary
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                elide: Text.ElideRight
+            }
+
+            background: Rectangle {
+                color: skipReadyBtn.pressed ? Theme.borderStrong : "transparent"
+                radius: 8
+                border.color: Theme.border
+                border.width: 1
+            }
+
+            onClicked: {
+                control.actionTaken = true
+                if (control.activeUpdater) {
+                    control.activeUpdater.skipUpdate()
+                }
+                control.close()
+            }
+        }
+
         RowLayout {
             visible: control.isCritical
             Layout.fillWidth: true

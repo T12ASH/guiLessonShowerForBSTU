@@ -87,6 +87,13 @@ class LessonsParser {
         return list
     }
 
+    fun getClearTeachersName(rawName: String): String {
+        return rawName
+            .replace('_', ' ')
+            .replace(Regex("\\s+"), " ")
+            .trim()
+    }
+
     fun parseTeachers(html: String): List<String> {
         if (html.isBlank()) return emptyList()
 
@@ -96,9 +103,11 @@ class LessonsParser {
         val options = doc.select("option")
 
         for (opt in options) {
-            val value = opt.attr("value").trim().ifEmpty { opt.text().trim() }
-            if (value.isNotEmpty() && !value.contains("Выберите", ignoreCase = true) && seen.add(value)) {
-                list.add(value)
+            val raw = opt.attr("value").trim().ifEmpty { opt.text().trim() }
+            if (raw.isEmpty() || raw.contains("Выберите", ignoreCase = true)) continue
+            val clean = getClearTeachersName(raw)
+            if (clean.isNotEmpty() && seen.add(clean)) {
+                list.add(clean)
             }
         }
         return list.sorted()

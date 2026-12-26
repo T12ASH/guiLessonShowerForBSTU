@@ -96,11 +96,12 @@ public:
     bool receiveTestVersions() const;
     Q_INVOKABLE void setReceiveTestVersions(bool enabled);
 
-    Q_INVOKABLE void checkForUpdates();
+    Q_INVOKABLE void checkForUpdates(bool manual = false);
     Q_INVOKABLE void checkForUpdatesFromUrl(const QString& url);
     Q_INVOKABLE void checkManifestData(const QString& jsonContent);
     Q_INVOKABLE void agreeToDownload();
     Q_INVOKABLE void declineDownload();
+    Q_INVOKABLE void skipUpdate();
     Q_INVOKABLE void postponeUpdate();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void resetFailureCount();
@@ -196,6 +197,10 @@ private:
     void recordFailure(bool isNetworkUnavailable);
     void recordSuccess();
 
+    bool isVersionSkipped(const QString& version) const;
+    void markVersionSkipped(const QString& version);
+    void unmarkVersionSkipped(const QString& version);
+
     QNetworkAccessManager* m_networkManager = nullptr;
     QNetworkReply* m_manifestReply = nullptr;
     QNetworkReply* m_downloadReply = nullptr;
@@ -228,6 +233,7 @@ private:
     bool m_awaitingDownloadConsent = false;
     bool m_hasCriticalError = false;
     bool m_receiveTestVersions = false;
+    bool m_isManualCheck = false;
     int m_failureCount = 0;
     QString m_updateFilePath;
     QString m_statusMessage;

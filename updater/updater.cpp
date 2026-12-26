@@ -48,6 +48,7 @@ constexpr auto SETTINGS_ORG = "BSTUcurriculum";
 constexpr auto SETTINGS_APP = "guiLessonShowerForBSTU";
 constexpr auto SETTINGS_FAIL_KEY = "updater/failureCount";
 constexpr auto SETTINGS_RECEIVE_TEST_KEY = "updater/receiveTestVersions";
+constexpr auto SETTINGS_SKIPPED_VERSIONS_KEY = "updater/skippedVersions";
 constexpr auto MANIFEST_FILENAME = "update_info.json";
 constexpr auto DOWNLOAD_TMP_FILENAME = "update_download.tmp";
 constexpr auto MANIFEST_TMP_FILENAME = "update_info.json.tmp";
@@ -463,12 +464,13 @@ bool Updater::isVersionGreater(const QString& remoteVer, const QString& localVer
     return r > l;
 }
 
-void Updater::checkForUpdates()
+void Updater::checkForUpdates(bool manual)
 {
     if (m_isChecking || m_isDownloading || m_isVerifying) {
         return;
     }
 
+    m_isManualCheck = manual;
     loadCurrentVersionFromLocalJson();
     cleanStaleTempFiles();
     cleanupIfAlreadyUpdated();
@@ -502,6 +504,7 @@ void Updater::checkForUpdatesFromUrl(const QString& url)
         return;
     }
 
+    m_isManualCheck = true;
     cleanStaleTempFiles();
     m_manifestHadNonNetworkFailure = false;
     m_manifestHadNetworkFailure = false;
@@ -521,6 +524,7 @@ void Updater::checkManifestData(const QString& jsonContent)
         return;
     }
 
+    m_isManualCheck = true;
     cleanStaleTempFiles();
     cleanupIfAlreadyUpdated();
 
@@ -714,6 +718,13 @@ bool Updater::tryLoadCachedUpdate()
         return false;
     }
 
+    if (!m_isManualCheck && isVersionSkipped(cached.version)) {
+        qDebug() << "[Updater] Skipping cached declined update version:" << cached.version;
+        resetUpdateState();
+        setStatusMessage(QStringLiteral("Update skipped."));
+        return false;
+    }
+
     m_currentManifest = cached;
     emit newVersionChanged();
     emit changelogChanged();
@@ -780,6 +791,14 @@ void Updater::processManifest(const UpdateManifest& manifest)
         cleanCacheDir();
         resetUpdateState();
         setStatusMessage(QStringLiteral("Application is up-to-date."));
+        emit updateCheckFinished(false);
+        return;
+    }
+
+    if (!m_isManualCheck && isVersionSkipped(manifest.version)) {
+        qDebug() << "[Updater] Skipping declined update version:" << manifest.version;
+        resetUpdateState();
+        setStatusMessage(QStringLiteral("Update skipped."));
         emit updateCheckFinished(false);
         return;
     }
@@ -1480,6 +1499,7 @@ void Updater::agreeToDownload()
         return;
     }
 
+    unmarkVersionSkipped(m_currentManifest.version);
     setAwaitingDownloadConsent(false);
     startDownload();
 }
@@ -1494,6 +1514,58 @@ void Updater::declineDownload()
     setAwaitingDownloadConsent(false);
     resetUpdateState();
     setStatusMessage(QStringLiteral("Update declined."));
+}
+
+void Updater::skipUpdate()
+{
+    if (!m_currentManifest.version.isEmpty()) {
+        markVersionSkipped(m_currentManifest.version);
+        qDebug() << "[Updater] User permanently skipped update version:" << m_currentManifest.version;
+    }
+    setAwaitingDownloadConsent(false);
+    resetUpdateState();
+    setStatusMessage(QStringLiteral("Update skipped."));
+}
+
+bool Updater::isVersionSkipped(const QString& version) const
+{
+    const QString norm = version.trimmed().toLower();
+    if (norm.isEmpty()) {
+        return false;
+    }
+    QSettings settings(QString::fromLatin1(SETTINGS_ORG), QString::fromLatin1(SETTINGS_APP));
+    const QStringList skipped = settings.value(QString::fromLatin1(SETTINGS_SKIPPED_VERSIONS_KEY)).toStringList();
+    return skipped.contains(norm);
+}
+
+void Updater::markVersionSkipped(const QString& version)
+{
+    const QString norm = version.trimmed().toLower();
+    if (norm.isEmpty()) {
+        return;
+    }
+    QSettings settings(QString::fromLatin1(SETTINGS_ORG), QString::fromLatin1(SETTINGS_APP));
+    QStringList skipped = settings.value(QString::fromLatin1(SETTINGS_SKIPPED_VERSIONS_KEY)).toStringList();
+    if (!skipped.contains(norm)) {
+        skipped.append(norm);
+        while (skipped.size() > 20) {
+            skipped.removeFirst();
+        }
+        settings.setValue(QString::fromLatin1(SETTINGS_SKIPPED_VERSIONS_KEY), skipped);
+    }
+}
+
+void Updater::unmarkVersionSkipped(const QString& version)
+{
+    const QString norm = version.trimmed().toLower();
+    if (norm.isEmpty()) {
+        return;
+    }
+    QSettings settings(QString::fromLatin1(SETTINGS_ORG), QString::fromLatin1(SETTINGS_APP));
+    QStringList skipped = settings.value(QString::fromLatin1(SETTINGS_SKIPPED_VERSIONS_KEY)).toStringList();
+    if (skipped.removeAll(norm) > 0) {
+        settings.setValue(QString::fromLatin1(SETTINGS_SKIPPED_VERSIONS_KEY), skipped);
+    }
 }
 
 void Updater::cleanCache()
@@ -1515,6 +1587,8 @@ void Updater::installUpdate()
         setStatusMessage(QStringLiteral("Update file not found."));
         return;
     }
+
+    unmarkVersionSkipped(m_currentManifest.version);
 
 #if defined(Q_OS_ANDROID)
     qDebug() << "[Updater] Launching Android installer for:" << m_updateFilePath;

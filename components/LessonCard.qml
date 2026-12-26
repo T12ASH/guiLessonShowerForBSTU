@@ -3,14 +3,18 @@ import QtQuick.Layouts
 
 Rectangle {
     id: card
-    width: ListView.view ? ListView.view.width : parent.width
+    width: ListView.view ? ListView.view.width : (parent ? parent.width : 0)
     implicitHeight: layout.implicitHeight + (isCompact ? 20 : 24)
+    height: implicitHeight
 
     property var lessonData: null
     property real uiScale: 1.0
     property bool isCompact: false
     property bool isViewingToday: false
     property date currentTime: new Date()
+    property bool teacherClickable: false
+
+    signal teacherClicked(string teacherName)
 
     function typeColor(rawType) {
         var light = Theme.isLight
@@ -202,17 +206,83 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
 
-            Text {
+            Item {
+                id: teacherSlot
                 property string teacherName: card.lessonData ? card.lessonData.teacher : ""
-                text: teacherName
-                font.pixelSize: Math.round(12 * card.uiScale)
-                color: Theme.textBody
                 visible: teacherName !== ""
                 Layout.fillWidth: true
                 Layout.preferredWidth: 0
                 Layout.minimumWidth: 0
-                elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter
+                Layout.preferredHeight: teacherChip.height
+
+                TextMetrics {
+                    id: teacherMetrics
+                    font: teacherText.font
+                    text: teacherSlot.teacherName
+                }
+
+                Rectangle {
+                    id: teacherChip
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: card.teacherClickable
+                           ? Math.min(parent.width, Math.ceil(teacherMetrics.width) + 36)
+                           : parent.width
+                    height: card.teacherClickable
+                            ? Math.max(28, teacherText.implicitHeight + 10)
+                            : Math.max(22, teacherText.implicitHeight)
+                    radius: 7
+                    color: {
+                        if (!card.teacherClickable) return "transparent"
+                        if (teacherMouseArea.pressed) return Theme.accentPressed
+                        if (teacherMouseArea.containsMouse) return Theme.accentBorder
+                        return Theme.accentSoft
+                    }
+                    border.width: card.teacherClickable ? 1 : 0
+                    border.color: Theme.accentBorder
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: card.teacherClickable ? 9 : 0
+                        anchors.rightMargin: card.teacherClickable ? 7 : 0
+                        spacing: 4
+
+                        Text {
+                            id: teacherText
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 0
+                            Layout.minimumWidth: 0
+                            text: teacherSlot.teacherName
+                            font.pixelSize: Math.round(12 * card.uiScale)
+                            font.weight: card.teacherClickable ? Font.Medium : Font.Normal
+                            color: card.teacherClickable
+                                   ? (teacherMouseArea.pressed ? Theme.onAccent : Theme.textPrimary)
+                                   : Theme.textBody
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        Image {
+                            visible: card.teacherClickable
+                            Layout.preferredWidth: 10
+                            Layout.preferredHeight: 10
+                            Layout.alignment: Qt.AlignVCenter
+                            source: "../icons/chevron_right.svg"
+                            fillMode: Image.PreserveAspectFit
+                            mipmap: true
+                            opacity: 0.75
+                        }
+                    }
+
+                    MouseArea {
+                        id: teacherMouseArea
+                        anchors.fill: parent
+                        hoverEnabled: card.teacherClickable
+                        enabled: card.teacherClickable && teacherSlot.teacherName !== ""
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: card.teacherClicked(teacherSlot.teacherName)
+                    }
+                }
             }
 
             Text {

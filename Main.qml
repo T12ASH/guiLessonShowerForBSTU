@@ -67,6 +67,12 @@ ApplicationWindow {
 
     ScheduleManager {
         id: scheduleManager
+
+        onRemoteNoticeChanged: {
+            if (scheduleManager.hasRemoteNotice) {
+                remoteNoticePopup.open()
+            }
+        }
     }
 
     Updater {
@@ -96,6 +102,7 @@ ApplicationWindow {
             scheduleManager.onSettingsOpened()
         }
         appUpdater.checkForUpdates()
+        scheduleManager.fetchRemoteNotice()
     }
 
     QtObject {
@@ -154,6 +161,9 @@ ApplicationWindow {
             onDaySelected: function(idx) {
                 root.currentDayIndex = idx
             }
+            onTeacherClicked: function(teacherName) {
+                teacherInfoPopup.openForTeacher(teacherName)
+            }
             onRequestOpenSettings: {
                 root.selectedGroupDraft = scheduleManager.group !== "" ? scheduleManager.group : root.defaultGroup
                 root.selectedPeriodDraft = scheduleManager.period
@@ -203,6 +213,16 @@ ApplicationWindow {
         uiScale: root.uiScale
     }
 
+    TeacherInfoPopup {
+        id: teacherInfoPopup
+        z: 16
+        uiScale: root.uiScale
+        onRequestOpenSchedule: function(teacherName) {
+            teacherSearchPopup.openDirectlyForTeacher(teacherName)
+        }
+    }
+
+
     AdvancedSettingsDialog {
         id: advancedSettingsDialog
         z: 15
@@ -242,6 +262,12 @@ ApplicationWindow {
         z: 20
         uiScale: root.uiScale
         updater: appUpdater
+    }
+
+    RemoteNoticePopup {
+        id: remoteNoticePopup
+        z: 25
+        uiScale: root.uiScale
     }
 
     ScaleConfirmPopup {

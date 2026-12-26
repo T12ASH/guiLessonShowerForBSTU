@@ -5,8 +5,10 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QMap>
 #include <QList>
+#include <QSet>
 #include <QDate>
 #include <QDateTime>
 #include <QtQml/qqmlregistration.h>
@@ -75,6 +77,11 @@ class ScheduleManager : public QObject
     Q_PROPERTY(bool isLoadingUsefulLinks READ isLoadingUsefulLinks NOTIFY isLoadingUsefulLinksChanged)
     Q_PROPERTY(bool hasUsefulLinksError READ hasUsefulLinksError NOTIFY hasUsefulLinksErrorChanged)
 
+    // Remote startup notice fetched from info.txt
+    Q_PROPERTY(QString remoteNoticeMode READ remoteNoticeMode NOTIFY remoteNoticeChanged)
+    Q_PROPERTY(QString remoteNoticeText READ remoteNoticeText NOTIFY remoteNoticeChanged)
+    Q_PROPERTY(bool hasRemoteNotice READ hasRemoteNotice NOTIFY remoteNoticeChanged)
+
 public:
     explicit ScheduleManager(QObject *parent = nullptr);
     ~ScheduleManager() override;
@@ -121,6 +128,9 @@ public:
     QVariantList usefulLinks() const { return m_usefulLinks; }
     bool isLoadingUsefulLinks() const { return m_isLoadingUsefulLinks; }
     bool hasUsefulLinksError() const { return m_hasUsefulLinksError; }
+    QString remoteNoticeMode() const { return m_remoteNoticeMode; }
+    QString remoteNoticeText() const { return m_remoteNoticeText; }
+    bool hasRemoteNotice() const { return m_hasRemoteNotice; }
 
 public slots:
     void setGroup(const QString &group);
@@ -132,13 +142,17 @@ public slots:
     void refreshSchedule(bool silent = false);
     void onSettingsOpened();
     void fetchGroupsForPeriod(const QString &periodCode);
-    void fetchTeachersForPeriod(const QString &periodCode = QString());
+    void fetchTeachersForPeriod(const QString &periodCode = QString(), bool force = false);
     void fetchTeacherSchedule(const QString &teacherName, const QString &periodCode = QString());
     void addCustomTeacher(const QString &teacherName);
     void removeCustomTeacher(const QString &teacherName);
     void setTeacherWeekParity(const QString &parity);
     void clearTeacherSchedule();
     void fetchUsefulLinks();
+    void fetchRemoteNotice();
+    void dismissRemoteNotice();
+    QVariantMap getTeacherInfo(const QString &teacherName) const;
+    void copyToClipboard(const QString &text) const;
     QString calculateCurrentWeekParity() const;
     QString periodLabel(const QString &periodValue) const;
     QString detectFormForGroup(const QString &groupName) const;
@@ -181,6 +195,7 @@ signals:
     void usefulLinksChanged();
     void isLoadingUsefulLinksChanged();
     void hasUsefulLinksErrorChanged();
+    void remoteNoticeChanged();
 
 private slots:
     void onReplyFinished();
@@ -202,10 +217,14 @@ private:
     void saveCustomTeachers();
     void deleteGroupCache(const QString &groupName) const;
     void deleteTeacherCache(const QString &teacherName) const;
+    QString resolveTeacherName(const QString &teacherName) const;
+    void fetchTeacherScheduleInternal(const QString &teacherName, const QString &periodCode, bool allowDefer);
     void loadCachedUsefulLinks();
+    void loadTeachersInfoJson();
     void saveCachedUsefulLinks(const QString &rawText) const;
     QVariantList parseUsefulLinks(const QString &rawText) const;
     void fetchUsefulLinksFromMirror(int mirrorIndex, quint64 reqId);
+    bool parseRemoteNotice(const QString &rawText, QString *outMode, QString *outBody) const;
     void rebuildPeriodsVariantList();
     QString groupScheduleCachePath(const QString &group, const QString &period) const;
     QString teacherScheduleCachePath(const QString &teacherName, const QString &period) const;
@@ -246,12 +265,14 @@ private:
     bool m_lastSessionMode = false;
     QVariantList m_scheduleDays;
     QStringList m_availableGroups;
+    QSet<QString> m_serverGroups;
     QStringList m_customGroups;
     QMap<QString, QString> m_groupToForm;
     QList<PeriodOption> m_periodOptions;
     QVariantList m_availablePeriods;
 
     QStringList m_availableTeachers;
+    QSet<QString> m_serverTeachers;
     QStringList m_customTeachers;
     bool m_isLoadingTeachers = false;
     bool m_hasTeachersError = false;
@@ -277,6 +298,18 @@ private:
     bool m_hasUsefulLinksError = false;
     quint64 m_usefulLinksRequestId = 0;
     QNetworkReply *m_usefulLinksReply = nullptr;
+    QNetworkReply *m_teachersReply = nullptr;
+    QNetworkReply *m_teacherScheduleReply = nullptr;
+    QString m_teachersLoadedPeriod;
+    QString m_pendingTeacherLookup;
+    QString m_pendingTeacherPeriod;
+    bool m_teachersInfoInitialized = false;
+    QString m_remoteNoticeMode;
+    QString m_remoteNoticeText;
+    QString m_remoteNoticeHash;
+    bool m_hasRemoteNotice = false;
+    quint64 m_remoteNoticeRequestId = 0;
+    QNetworkReply *m_remoteNoticeReply = nullptr;
 };
 
 #endif // SCHEDULEMANAGER_H

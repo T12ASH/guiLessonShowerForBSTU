@@ -565,6 +565,7 @@ Popup {
                 onClicked: control.requestUsefulLinks()
             }
 
+
             Button {
                 id: advancedSettingsBtn
                 Layout.fillWidth: true

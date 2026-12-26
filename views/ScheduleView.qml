@@ -21,6 +21,7 @@ ColumnLayout {
 
     signal requestOpenSettings()
     signal daySelected(int index)
+    signal teacherClicked(string teacherName)
 
     function stepDay(delta) {
             const next = control.currentDayIndex + delta
@@ -100,8 +101,8 @@ ColumnLayout {
 
         Button {
             id: refreshBtn
+            Layout.preferredWidth: Math.round(36 * control.uiScale)
             Layout.preferredHeight: Math.round(36 * control.uiScale)
-            Layout.preferredWidth: Math.round((control.isCompact ? 82 : 96) * control.uiScale)
             padding: 0
             leftPadding: 0
             rightPadding: 0
@@ -114,23 +115,39 @@ ColumnLayout {
             topInset: 0
             bottomInset: 0
             enabled: !scheduleManager.isRefreshing
+            ToolTip.visible: hovered && !scheduleManager.isRefreshing
+            ToolTip.text: i18n.t("update")
+            ToolTip.delay: 500
 
             contentItem: Item {
-                Text {
-                    anchors.fill: parent
-                    text: scheduleManager.isRefreshing ? i18n.t("loading") : i18n.t("update")
-                    font.bold: true
-                    font.pixelSize: Math.round(12 * control.uiScale)
-                    color: Theme.onAccent
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
+                Image {
+                    id: refreshIcon
+                    anchors.centerIn: parent
+                    width: Math.round(18 * control.uiScale)
+                    height: Math.round(18 * control.uiScale)
+                    source: "../icons/refresh.svg"
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+
+                    RotationAnimator on rotation {
+                        from: 0
+                        to: 360
+                        duration: 900
+                        loops: Animation.Infinite
+                        running: scheduleManager.isRefreshing
+                        onRunningChanged: {
+                            if (!running) {
+                                refreshIcon.rotation = 0
+                            }
+                        }
+                    }
                 }
             }
 
             background: Rectangle {
-                color: refreshBtn.pressed ? Theme.accentPressed : Theme.accent
+                color: refreshBtn.pressed ? Theme.borderStrong : Theme.surfaceRaised
                 radius: 8
+                border.color: Theme.borderStrong
             }
 
             onClicked: {
@@ -214,75 +231,90 @@ ColumnLayout {
             policy: ScrollBar.AsNeeded
         }
 
-        delegate: ColumnLayout {
+        boundsBehavior: Flickable.StopAtBounds
+
+        delegate: Item {
             id: sessionDayDelegate
             property var dayEntry: modelData
-            width: ListView.view ? ListView.view.width : parent.width
-            spacing: 8
+            width: ListView.view ? ListView.view.width : 0
+            height: sessionDayCol.implicitHeight
+            implicitHeight: sessionDayCol.implicitHeight
 
-            RowLayout {
-                Layout.fillWidth: true
+            ColumnLayout {
+                id: sessionDayCol
+                anchors.left: parent.left
+                anchors.right: parent.right
                 spacing: 8
 
-                Text {
-                    text: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.dayName : ""
-                    font.bold: true
-                    font.pixelSize: Math.round(14 * control.uiScale)
-                    color: sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday
-                           ? "#4ade80" : Theme.textPrimary
+                RowLayout {
                     Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignVCenter
+                    spacing: 8
+
+                    Text {
+                        text: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.dayName : ""
+                        font.bold: true
+                        font.pixelSize: Math.round(14 * control.uiScale)
+                        color: sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday
+                               ? "#4ade80" : Theme.textPrimary
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Rectangle {
+                        visible: Boolean(sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday)
+                        Layout.preferredHeight: 20
+                        Layout.preferredWidth: todayBadgeText.implicitWidth + 14
+                        Layout.minimumWidth: todayBadgeText.implicitWidth + 14
+                        radius: 10
+                        color: "#14532d"
+
+                        Text {
+                            id: todayBadgeText
+                            anchors.centerIn: parent
+                            text: i18n.t("today")
+                            color: "#4ade80"
+                            font.bold: true
+                            font.pixelSize: Math.round(10 * control.uiScale)
+                        }
+                    }
                 }
 
                 Rectangle {
-                    visible: Boolean(sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday)
-                    Layout.preferredHeight: 20
-                    Layout.preferredWidth: todayBadgeText.contentWidth + 12
+                    visible: sessionDayDelegate.dayEntry
+                             && (!sessionDayDelegate.dayEntry.lessons || sessionDayDelegate.dayEntry.lessons.length === 0)
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(56 * control.uiScale)
                     radius: 10
-                    color: "#14532d"
+                    color: Theme.surface
+                    border.color: Theme.surfaceRaised
+                    border.width: 1
 
                     Text {
-                        id: todayBadgeText
-                        anchors.fill: parent
-                        text: i18n.t("today")
-                        color: "#4ade80"
-                        font.bold: true
-                        font.pixelSize: Math.round(10 * control.uiScale)
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+                        anchors.centerIn: parent
+                        text: i18n.t("no_lessons_day")
+                        color: Theme.textSecondary
+                        font.pixelSize: Math.round(12 * control.uiScale)
                     }
                 }
-            }
 
-            Rectangle {
-                visible: sessionDayDelegate.dayEntry
-                         && (!sessionDayDelegate.dayEntry.lessons || sessionDayDelegate.dayEntry.lessons.length === 0)
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.round(56 * control.uiScale)
-                radius: 10
-                color: Theme.surface
-                border.color: Theme.surfaceRaised
-                border.width: 1
+                Repeater {
+                    model: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.lessons : []
 
-                Text {
-                    anchors.centerIn: parent
-                    text: i18n.t("no_lessons_day")
-                    color: Theme.textSecondary
-                    font.pixelSize: Math.round(12 * control.uiScale)
-                }
-            }
-
-            Repeater {
-                model: sessionDayDelegate.dayEntry ? sessionDayDelegate.dayEntry.lessons : []
-
-                delegate: LessonCard {
-                    width: sessionDayDelegate.width
-                    lessonData: modelData
-                    uiScale: control.uiScale
-                    isCompact: control.isCompact
-                    isViewingToday: Boolean(sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday)
-                    currentTime: control.currentTime
+                    delegate: LessonCard {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        Layout.minimumWidth: 0
+                        lessonData: modelData
+                        uiScale: control.uiScale
+                        isCompact: control.isCompact
+                        isViewingToday: Boolean(sessionDayDelegate.dayEntry && sessionDayDelegate.dayEntry.isToday)
+                        currentTime: control.currentTime
+                        teacherClickable: true
+                        onTeacherClicked: function(name) { control.teacherClicked(name) }
+                    }
                 }
             }
         }
@@ -416,6 +448,8 @@ ColumnLayout {
                             isCompact: control.isCompact
                             isViewingToday: dayPage.isPageToday
                             currentTime: control.currentTime
+                            teacherClickable: true
+                            onTeacherClicked: function(name) { control.teacherClicked(name) }
                         }
                     }
 

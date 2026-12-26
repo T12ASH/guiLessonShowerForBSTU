@@ -831,6 +831,7 @@ Popup {
                                     if (control.updater.statusMessage === "Update cache cleared.") return i18n.t("cache_cleared")
                                     if (control.updater.statusMessage === "Application is up-to-date.") return i18n.t("up_to_date")
                                     if (control.updater.statusMessage === "Update declined.") return i18n.t("up_to_date")
+                                    if (control.updater.statusMessage === "Update skipped.") return i18n.t("update_skipped")
                                     if (control.updater.statusMessage !== "") return control.updater.statusMessage
                                     return i18n.t("up_to_date")
                                 }
@@ -960,7 +961,7 @@ Popup {
                                     } else if (control.updater.awaitingDownloadConsent) {
                                         control.updater.agreeToDownload()
                                     } else {
-                                        control.updater.checkForUpdates()
+                                        control.updater.checkForUpdates(true)
                                     }
                                 }
                             }
